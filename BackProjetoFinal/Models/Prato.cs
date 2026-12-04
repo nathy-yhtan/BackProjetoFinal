@@ -6,10 +6,8 @@ namespace BackProjetoFinal.Models
     {
         public int Id { get; set; }
 
-        [Required]
-        public DateTime DataHora { get; set; }
+        public string Nome { get; set; }
 
-        public int RefeicaoId { get; set; }
-        public Refeicao? Refeicao { get; set; }
+        public ICollection<Ingredientes> Ingredientes { get; set; } = new List<Ingredientes>();
     }
 }

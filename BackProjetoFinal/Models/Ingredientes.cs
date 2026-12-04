@@ -15,5 +15,7 @@ namespace BackProjetoFinal.Models
 
         public int RefeicaoId { get; set; }
         public Refeicao? Refeicao { get; set; }
+
+        public ICollection<Prato> Pratos { get; set; } = new List<Prato>();
     }
 }
