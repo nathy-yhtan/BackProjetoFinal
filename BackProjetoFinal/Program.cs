@@ -1,6 +1,7 @@
 using BackProjetoFinal.Data;
 using Microsoft.EntityFrameworkCore;
 using BackProjetoFinal.Repositories;
+using BackProjetoFinal.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,12 @@ builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IIngredientesRepository, IngredientesRepository>();
 builder.Services.AddScoped<IPratoRepository, PratoRepository>();
 builder.Services.AddScoped<IRefeicaoRepository, RefeicaoRepository>();
+
+//❗SERVICES❗
+
+builder.Services.AddScoped<IGrupoService, GrupoService>();
+builder.Services.AddScoped<IIngredientesService, IngredientesService>();
+builder.Services.AddScoped<IPratoService, PratoService>();
 
 
 //❗TEM Q IMPORTAR ANTES DESSA VAR❗

@@ -1,0 +1,30 @@
+﻿using BackProjetoFinal.Models;
+using BackProjetoFinal.Repositories;
+using BackProjetoFinal.DTOs;
+
+namespace BackProjetoFinal.Service
+{
+    public class PratoService : IPratoService
+    {
+        private readonly IPratoRepository _repository;
+
+        public PratoService(IPratoRepository repository)
+        {
+            _repository = repository;
+        }
+
+        public async Task<IEnumerable<Prato>> ListarTudo() =>
+                await _repository.ListarTudo();
+
+        public async Task Criar(PratoDTO pratoDTO)
+        {
+            var prato = new Prato
+
+            {
+                Nome = pratoDTO.Nome,
+            };
+
+            await _repository.Adicionar(prato);
+        }
+    }
+}
