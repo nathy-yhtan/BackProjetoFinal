@@ -1,5 +1,6 @@
 using BackProjetoFinal.Data;
 using Microsoft.EntityFrameworkCore;
+using BackProjetoFinal.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,13 @@ var connectionString = builder.Configuration.GetConnectionString("ConexaoPadrao"
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+//❗INJEÇÕES (uma p/ cada repository) DE DEPENDÊNCIA❗
+
+builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
+builder.Services.AddScoped<IIngredientesRepository, IngredientesRepository>();
+builder.Services.AddScoped<IPratoRepository, PratoRepository>();
+builder.Services.AddScoped<IRefeicaoRepository, RefeicaoRepository>();
 
 
 //❗TEM Q IMPORTAR ANTES DESSA VAR❗
