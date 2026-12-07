@@ -106,6 +106,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+//❗FRONT-END❗
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+//❗JWT❗
 app.UseAuthentication();
 app.UseAuthorization();
 
