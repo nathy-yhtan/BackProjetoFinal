@@ -1,7 +1,12 @@
 using BackProjetoFinal.Data;
-using Microsoft.EntityFrameworkCore;
 using BackProjetoFinal.Repositories;
 using BackProjetoFinal.Service;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
+using System.Xml.Linq;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +40,56 @@ builder.Services.AddScoped<IRefeicaoRepository, RefeicaoRepository>();
 builder.Services.AddScoped<IGrupoService, GrupoService>();
 builder.Services.AddScoped<IIngredientesService, IngredientesService>();
 builder.Services.AddScoped<IPratoService, PratoService>();
+builder.Services.AddScoped<IRefeicaoService, RefeicaoService>();
+
+//❗JWT❗
+
+var key = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true, //verifica se o token foi assinado corretamente
+            IssuerSigningKey = new SymmetricSecurityKey(key), //usa a chave secreta para validar o token
+            ValidateIssuer = true, //valida qm cirou o token
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true, //valida para qm o token foi criado
+            ValidAudience = builder.Configuration["Jwt:Audience"]
+        };
+    });
+
+//❗CONFIGURAÇÃO DO BOTÃO NO SWAGGER❗
+
+builder.Services.AddSwaggerGen(c =>
+{
+    //criar o botao uthorize no swagger
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Bearer {seu token}"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                Type = ReferenceType.SecurityScheme,
+                Id="Bearer"
+                } //define a chave do dicionario
+            },
+            new String[]{}
+        }
+    });
+});
 
 
 //❗TEM Q IMPORTAR ANTES DESSA VAR❗
@@ -50,6 +105,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseAuthorization();
 

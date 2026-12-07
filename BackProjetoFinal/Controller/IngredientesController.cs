@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Http;
+﻿using BackProjetoFinal.DTOs;
 using BackProjetoFinal.Repositories;
 using BackProjetoFinal.Service;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using BackProjetoFinal.DTOs;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BackProjetoFinal.Controller
 {
@@ -21,6 +22,7 @@ namespace BackProjetoFinal.Controller
         [HttpGet]
         public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
 
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Post(IngredientesDTO ingredientesDTO)
         {
