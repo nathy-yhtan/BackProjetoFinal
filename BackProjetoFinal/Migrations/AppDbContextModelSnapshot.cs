@@ -102,6 +102,27 @@ namespace BackProjetoFinal.Migrations
                     b.ToTable("Refeicoes");
                 });
 
+            modelBuilder.Entity("BackProjetoFinal.Models.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("NomeUsuario")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Senha")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Usuarios");
+                });
+
             modelBuilder.Entity("IngredientesPrato", b =>
                 {
                     b.Property<int>("IngredientesId")

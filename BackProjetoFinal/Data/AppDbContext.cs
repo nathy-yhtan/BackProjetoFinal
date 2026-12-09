@@ -14,5 +14,7 @@ namespace BackProjetoFinal.Data
         public DbSet<Prato> Pratos { get; set; }
 
         public DbSet<Refeicao> Refeicoes { get; set; }
+
+        public DbSet<Usuario> Usuarios { get; set; }
     }
 }
