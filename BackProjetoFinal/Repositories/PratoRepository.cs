@@ -24,6 +24,23 @@ namespace BackProjetoFinal.Repositories
             _context.Pratos.Add(prato);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<Prato?> Buscar(int id)
+        {
+            return await _context.Pratos.FindAsync(id);
+        }
+
+        public async Task Atualizar(Prato prato)
+        {
+            _context.Pratos.Update(prato);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task Remover(Prato prato)
+        {
+            _context.Pratos.Remove(prato);
+            await _context.SaveChangesAsync();
+        }
     }
 
 }

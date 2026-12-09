@@ -26,5 +26,33 @@ namespace BackProjetoFinal.Service
 
             await _repository.Adicionar(grupo);
         }
+
+        //put
+        public async Task Atualizar(int id, GrupoDTO grupoDTO)
+        {
+            var grupo = await _repository.Buscar(id);
+
+            if (grupo == null)
+            {
+                throw new Exception("Grupo não encontrado.");
+            }
+
+            grupo.Nome = grupoDTO.Nome;
+
+            await _repository.Atualizar(grupo);
+        }
+
+        //delete
+        public async Task Remover(int id)
+        {
+            var grupo = await _repository.Buscar(id);
+
+            if (grupo == null)
+            {
+                throw new Exception("Grupo não encontrado.");
+            }
+
+            await _repository.Remover(grupo);
+        }
     }
 }

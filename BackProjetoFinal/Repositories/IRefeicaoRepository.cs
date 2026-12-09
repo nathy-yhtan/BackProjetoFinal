@@ -8,5 +8,11 @@ namespace BackProjetoFinal.Repositories
         Task<IEnumerable<Refeicao>> ListarTudo();
 
         Task Adicionar(Refeicao refeicao);
+
+        Task<Refeicao?> Buscar(int id);
+
+        Task Atualizar(Refeicao refeicao);
+
+        Task Remover(Refeicao refeicao);
     }
 }

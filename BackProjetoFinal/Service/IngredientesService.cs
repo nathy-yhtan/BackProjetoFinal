@@ -28,5 +28,33 @@ namespace BackProjetoFinal.Service
 
             await _repository.Adicionar(ingredientes);
         }
+
+        public async Task Atualizar(int id, IngredientesDTO ingredientesDTO)
+        {
+            var ingredientes = await _repository.Buscar(id);
+
+            if (ingredientes == null)
+            {
+                throw new Exception("Ingrediente não encontrado.");
+            }
+
+            ingredientes.Nome = ingredientesDTO.Nome;
+            ingredientes.GrupoId = ingredientesDTO.GrupoId;
+            ingredientes.RefeicaoId = ingredientesDTO.RefeicaoId;
+
+            await _repository.Atualizar(ingredientes);
+        }
+
+        public async Task Remover(int id)
+        {
+            var ingredientes = await _repository.Buscar(id);
+
+            if (ingredientes == null)
+            {
+                throw new Exception("Ingrediente não encontrado.");
+            }
+
+            await _repository.Remover(ingredientes);
+        }
     }
 }

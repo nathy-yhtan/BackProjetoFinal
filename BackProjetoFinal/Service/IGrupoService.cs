@@ -8,5 +8,9 @@ namespace BackProjetoFinal.Service
         Task<IEnumerable<Grupo>> ListarTudo();
 
         Task Criar(GrupoDTO grupoDTO);
+
+        Task Atualizar(int id, GrupoDTO grupoDTO);
+
+        Task Remover(int id);
     }
 }

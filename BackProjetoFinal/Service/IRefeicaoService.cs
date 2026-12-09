@@ -8,5 +8,9 @@ namespace BackProjetoFinal.Service
         Task<IEnumerable<Refeicao>> ListarTudo();
 
         Task Criar(RefeicaoDTO refeicaoDTO);
+
+        Task Atualizar(int id, RefeicaoDTO refeicaoDTO);
+
+        Task Remover(int id);
     }
 }

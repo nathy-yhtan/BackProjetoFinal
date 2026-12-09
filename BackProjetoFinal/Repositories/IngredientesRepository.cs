@@ -24,5 +24,22 @@ namespace BackProjetoFinal.Repositories
             await _context.Ingredientes.AddAsync(ingredientes);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<Ingredientes?> Buscar(int id)
+        {
+            return await _context.Ingredientes.FindAsync(id);
+        }
+
+        public async Task Atualizar(Ingredientes ingredientes)
+        {
+            _context.Ingredientes.Update(ingredientes);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task Remover(Ingredientes ingredientes)
+        {
+            _context.Ingredientes.Remove(ingredientes);
+            await _context.SaveChangesAsync();
+        }
     }
 }

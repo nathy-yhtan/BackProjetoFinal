@@ -26,5 +26,31 @@ namespace BackProjetoFinal.Service
 
             await _repository.Adicionar(refeicao);
         }
+
+        public async Task Atualizar(int id, RefeicaoDTO refeicaoDTO)
+        {
+            var refeicao = await _repository.Buscar(id);
+
+            if (refeicao == null)
+            {
+                throw new Exception("Refeição não encontrada.");
+            }
+
+            refeicao.Nome = refeicaoDTO.Nome;
+
+            await _repository.Atualizar(refeicao);
+        }
+
+        public async Task Remover(int id)
+        {
+            var refeicao = await _repository.Buscar(id);
+
+            if (refeicao == null)
+            {
+                throw new Exception("Refeição não encontrada.");
+            }
+
+            await _repository.Remover(refeicao);
+        }
     }
 }

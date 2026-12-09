@@ -7,5 +7,11 @@ namespace BackProjetoFinal.Repositories
         Task<IEnumerable<Ingredientes>> ListarTudo();
 
         Task Adicionar(Ingredientes ingredientes);
+
+        Task<Ingredientes?> Buscar(int id);
+
+        Task Atualizar(Ingredientes ingredientes);
+
+        Task Remover(Ingredientes ingredientes);
     }
 }

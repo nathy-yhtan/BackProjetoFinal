@@ -8,5 +8,9 @@ namespace BackProjetoFinal.Service
         Task<IEnumerable<Prato>> ListarTudo();
 
         Task Criar(PratoDTO pratoDTO);
+
+        Task Atualizar(int id, PratoDTO pratoDTO);
+
+        Task Remover(int id);
     }
 }

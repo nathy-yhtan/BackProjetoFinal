@@ -8,5 +8,11 @@ namespace BackProjetoFinal.Repositories
         Task<IEnumerable<Prato>> ListarTudo();
 
         Task Adicionar(Prato prato);
+
+        Task<Prato?> Buscar(int id);
+
+        Task Atualizar(Prato prato);
+
+        Task Remover(Prato prato);
     }
 }

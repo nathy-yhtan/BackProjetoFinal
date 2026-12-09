@@ -24,5 +24,25 @@ namespace BackProjetoFinal.Repositories
             await _context.Grupos.AddAsync(grupo);
             await _context.SaveChangesAsync();
         }
+
+        //buscar no B.D.
+        public async Task<Grupo?> Buscar(int id)
+        {
+            return await _context.Grupos.FindAsync(id);
+        }
+
+        //put
+        public async Task Atualizar(Grupo grupo)
+        {
+            _context.Grupos.Update(grupo);
+            await _context.SaveChangesAsync();
+        }
+
+        //delete
+        public async Task Remover(Grupo grupo)
+        {
+            _context.Grupos.Remove(grupo);
+            await _context.SaveChangesAsync();
+        }
     }
 }

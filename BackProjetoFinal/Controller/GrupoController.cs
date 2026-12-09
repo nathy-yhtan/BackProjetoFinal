@@ -37,5 +37,35 @@ namespace BackProjetoFinal.Controller
                 //erro 400: servidor não entendeu ou recusou processar a sua solicitação devido a um problema no envio dos dados pelo navegador, aplicativo ou rede
             }
         }
+
+        [Authorize]
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Put(int id, GrupoDTO grupoDTO)
+        {
+            try
+            {
+                await _service.Atualizar(id, grupoDTO);
+                return Ok(new { mensagem = "Grupo atualizado com sucesso." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex);
+            }
+        }
+
+        [Authorize]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                await _service.Remover(id);
+                return Ok(new { mensagem = "Grupo deletado com sucesso." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex);
+            }
+        }
     }
 }
