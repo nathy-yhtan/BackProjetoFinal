@@ -34,6 +34,7 @@ builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IIngredientesRepository, IngredientesRepository>();
 builder.Services.AddScoped<IPratoRepository, PratoRepository>();
 builder.Services.AddScoped<IRefeicaoRepository, RefeicaoRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 
 //❗SERVICES❗
 
@@ -41,6 +42,7 @@ builder.Services.AddScoped<IGrupoService, GrupoService>();
 builder.Services.AddScoped<IIngredientesService, IngredientesService>();
 builder.Services.AddScoped<IPratoService, PratoService>();
 builder.Services.AddScoped<IRefeicaoService, RefeicaoService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 //❗JWT❗
 
