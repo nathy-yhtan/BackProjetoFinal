@@ -64,7 +64,8 @@ namespace BackProjetoFinal.Service
                 Subject = new ClaimsIdentity(new[]
                 {
                         new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                        new Claim(ClaimTypes.Name, usuario.NomeUsuario)
+                        new Claim(ClaimTypes.Name, usuario.NomeUsuario),
+                        new Claim(ClaimTypes.Role, usuario.Perfil)
                     }),
 
                 Expires = DateTime.UtcNow.AddHours(2),

@@ -9,5 +9,8 @@ namespace BackProjetoFinal.DTOs
 
         [Required]
         public string Senha { get; set; } = string.Empty;
+
+        [Required]
+        public string? Perfil = "Cliente";
     }
 }
