@@ -16,6 +16,7 @@ namespace BackProjetoFinal.Repositories
         public async Task<IEnumerable<Prato>> ListarTudo()
         {
             return await _context.Pratos
+                .Include(p => p.Ingredientes)
                 .ToListAsync();
         }
 

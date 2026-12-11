@@ -4,13 +4,12 @@ namespace BackProjetoFinal.DTOs
 {
     public class LoginDTO
     {
-        [Required]
+        [Required(ErrorMessage = "O nome de usuário é obrigatório.")]
         public string NomeUsuario { get; set; } = string.Empty;
 
-        [Required]
+        [Required(ErrorMessage = "A senha é obrigatória.")]
         public string Senha { get; set; } = string.Empty;
 
-        [Required]
-        public string? Perfil = "Cliente";
+        public string? Perfil { get; set; } = "Cliente";
     }
 }

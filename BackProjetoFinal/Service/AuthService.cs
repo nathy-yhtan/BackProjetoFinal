@@ -34,7 +34,8 @@ namespace BackProjetoFinal.Service
 
             var novoUsuario = new Usuario
             {
-                NomeUsuario = dto.NomeUsuario
+                NomeUsuario = dto.NomeUsuario,
+                Perfil = string.IsNullOrWhiteSpace(dto.Perfil) ? "Cliente" : dto.Perfil
             };
 
             novoUsuario.Senha = _passwordHasher.HashPassword(novoUsuario, dto.Senha);
@@ -58,19 +59,20 @@ namespace BackProjetoFinal.Service
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
             }
 
-            var key = Encoding.ASCII.GetBytes(_configuration["Jwt:Key"]);
+            var key = Encoding.ASCII.GetBytes(_configuration["Jwt:Key"]!);
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(new[]
                 {
-                        new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                        new Claim(ClaimTypes.Name, usuario.NomeUsuario),
-                        new Claim(ClaimTypes.Role, usuario.Perfil)
-                    }),
+                    new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+                    new Claim(ClaimTypes.Name, usuario.NomeUsuario),
+                    new Claim(ClaimTypes.Role, usuario.Perfil)
+                }),
 
                 Expires = DateTime.UtcNow.AddHours(2),
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key)
-                , SecurityAlgorithms.HmacSha256Signature),
+                SigningCredentials = new SigningCredentials(
+                    new SymmetricSecurityKey(key),
+                    SecurityAlgorithms.HmacSha256Signature),
                 Issuer = _configuration["Jwt:Issuer"],
                 Audience = _configuration["Jwt:Audience"]
             };

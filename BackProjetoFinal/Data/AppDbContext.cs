@@ -16,5 +16,7 @@ namespace BackProjetoFinal.Data
         public DbSet<Refeicao> Refeicoes { get; set; }
 
         public DbSet<Usuario> Usuarios { get; set; }
+
+        public DbSet<PostInstagram> PostsInstagram { get; set; }
     }
 }

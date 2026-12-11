@@ -1,11 +1,10 @@
 ﻿using BackProjetoFinal.DTOs;
 using BackProjetoFinal.Service;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 
 namespace BackProjetoFinal.Controller
 {
@@ -20,6 +19,7 @@ namespace BackProjetoFinal.Controller
             _authService = authService;
         }
 
+        //[Authorize(Roles = "Admin")] DESBLOQUEAR DEPOIS
         [HttpPost("registrar")]
         public async Task<IActionResult> Registrar([FromBody] LoginDTO dto)
         {
@@ -40,7 +40,13 @@ namespace BackProjetoFinal.Controller
             try
             {
                 var token = await _authService.Login(dto);
-                return Ok(new { token, usuario = dto.NomeUsuario });
+
+                //le dentro do token pra devolver ao frontend
+                var handler = new JwtSecurityTokenHandler();
+                var jwtToken = handler.ReadJwtToken(token);
+                var perfil = jwtToken.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value ?? "Cliente";
+
+                return Ok(new { token, usuario = dto.NomeUsuario, perfil });
             }
             catch (UnauthorizedAccessException ex)
             {

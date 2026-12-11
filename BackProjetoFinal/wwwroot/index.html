@@ -1,10 +1,385 @@
 ﻿<!DOCTYPE html>
-<html>
+<html lang="pt-br">
 <head>
-    <meta charset="utf-8" />
-    <title></title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espaço Nutrição & Bem-Estar</title>
+    <!-- BOOTSTRAP 5 & ICONS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-pagina: #F4F7F5;
+            --bg-card: #FFFFFF;
+            --cor-primaria: #2E6F40; /* Verde Sálvia / Folha */
+            --cor-primaria-hover: #21522E;
+            --cor-secundaria: #E07A5F; /* Terracota suave */
+            --cor-escura: #1F2D24;
+            --borda-suave: #DCE5DF;
+            --texto-suave: #5C6B61;
+        }
+
+        body {
+            background-color: var(--bg-pagina);
+            color: var(--cor-escura);
+        }
+
+        .hero-header {
+            background: linear-gradient(135deg, #2E6F40 0%, #1B4326 100%);
+            color: #FFFFFF;
+            padding: 1.8rem 1rem;
+            border-bottom: 4px solid var(--cor-secundaria);
+        }
+
+        .card-custom {
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda-suave);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(31, 45, 36, 0.05);
+        }
+
+        .card-header-nutri {
+            background-color: var(--cor-escura);
+            color: #FFFFFF;
+            border-bottom: 2px solid var(--cor-secundaria);
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .btn-nutri {
+            background-color: var(--cor-primaria);
+            border-color: var(--cor-primaria);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+            .btn-nutri:hover:not(:disabled) {
+                background-color: var(--cor-primaria-hover);
+                border-color: var(--cor-primaria-hover);
+                color: #FFFFFF;
+            }
+
+        .btn-terracota {
+            background-color: var(--cor-secundaria);
+            border-color: var(--cor-secundaria);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+            .btn-terracota:hover {
+                background-color: #C96449;
+                border-color: #C96449;
+                color: #FFFFFF;
+            }
+
+        /* Estilo das Abas */
+        .nav-tabs .nav-link {
+            color: var(--cor-escura);
+            font-weight: 600;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            border-bottom: 3px solid transparent;
+        }
+
+            .nav-tabs .nav-link.active {
+                color: var(--cor-primaria);
+                background-color: transparent;
+                border-bottom: 3px solid var(--cor-primaria);
+            }
+
+        .insta-img {
+            height: 240px;
+            object-fit: cover;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .ingrediente-check-card {
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid var(--borda-suave);
+        }
+
+            .ingrediente-check-card:hover {
+                border-color: var(--cor-primaria);
+                background-color: #F0F6F2;
+            }
+    </style>
 </head>
 <body>
 
+    <!-- CABEÇALHO -->
+    <header class="hero-header shadow-sm">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h1 class="h3 fw-bold mb-0"><i class="bi bi-heart-pulse-fill me-2"></i>Nutrição & Bem-Estar</h1>
+                <small class="opacity-75">Acompanhamento nutricional personalizado e dicas diárias</small>
+            </div>
+
+            <!-- ÁREA DE AUTENTICAÇÃO -->
+            <div id="area-deslogado">
+                <button class="btn btn-light btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalLogin">
+                    <i class="bi bi-person-circle me-1"></i> Entrar (Cliente / Admin)
+                </button>
+            </div>
+
+            <div id="area-logado" class="d-none align-items-center gap-2 bg-white text-dark px-3 py-1 rounded-pill shadow-sm">
+                <i class="bi bi-person-check-fill text-success"></i>
+                <span id="label-usuario-logado" class="fw-semibold small"></span>
+                <span id="badge-perfil-logado" class="badge bg-success"></span>
+                <button class="btn btn-sm btn-link text-danger text-decoration-none p-0 ms-2 fw-bold" onclick="fazerLogout()">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVEGAÇÃO EM 2 ABAS -->
+    <div class="bg-white border-bottom mb-4">
+        <div class="container">
+            <ul class="nav nav-tabs border-0" id="abasPrincipais" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-instagram-btn" data-bs-toggle="tab" data-bs-target="#aba-instagram" type="button" role="tab">
+                        <i class="bi bi-instagram me-1 text-danger"></i> Feed do Instagram
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-cardapio-btn" data-bs-toggle="tab" data-bs-target="#aba-cardapio" type="button" role="tab">
+                        <i class="bi bi-egg-fried me-1 text-success"></i> Cardápio Interativo
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO DAS ABAS -->
+    <div class="container pb-5">
+        <div class="tab-content">
+
+            <!-- =========================================================
+                 ABA 1: FEED DO INSTAGRAM
+                 ========================================================= -->
+            <div class="tab-pane fade show active" id="aba-instagram" role="tabpanel">
+
+                <!-- PAINEL EXCLUSIVO ADMIN: PUBLICAR NO FEED -->
+                <div id="painel-admin-instagram" class="card card-custom mb-4 d-none">
+                    <div class="card-header card-header-nutri fw-bold">
+                        <i class="bi bi-plus-circle me-1"></i> Nova Publicação no Feed (Modo Nutricionista)
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">URL da Imagem *</label>
+                                <input type="url" id="insta-img-url" class="form-control form-control-sm" placeholder="https://exemplo.com/foto.jpg">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Link do Post no Instagram (Opcional)</label>
+                                <input type="url" id="insta-link" class="form-control form-control-sm" placeholder="https://instagram.com/p/...">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Legenda *</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" id="insta-legenda" class="form-control" placeholder="Dica nutricional do dia...">
+                                    <button class="btn btn-nutri" onclick="publicarPostInstagram()">Publicar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRID DE POSTS -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0"><i class="bi bi-grid-3x3 me-2 text-success"></i>Últimas Dicas & Receitas</h4>
+                </div>
+                <div id="grid-instagram" class="row row-cols-1 row-cols-md-3 g-4">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-success" role="status"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================================
+                 ABA 2: CARDÁPIO INTERATIVO (VISÃO DEPENDE DO PERFIL)
+                 ========================================================= -->
+            <div class="tab-pane fade" id="aba-cardapio" role="tabpanel">
+
+                <!-- AVISO PARA VISITANTES NÃO LOGADOS -->
+                <div id="aviso-nao-logado" class="card card-custom text-center p-5">
+                    <i class="bi bi-lock-fill fs-1 text-secondary mb-3"></i>
+                    <h4>Área Restrita a Pacientes e Nutricionista</h4>
+                    <p class="text-muted mb-3">Faça login com sua conta para montar seu cardápio interativo ou gerenciar pacientes.</p>
+                    <div>
+                        <button class="btn btn-nutri px-4" data-bs-toggle="modal" data-bs-target="#modalLogin">Fazer Login Agora</button>
+                    </div>
+                </div>
+
+                <!-- CONTEÚDO LOGADO -->
+                <div id="conteudo-logado-cardapio" class="d-none">
+
+                    <!-- SEÇÃO EXCLUSIVA ADMIN: CADASTRAR CLIENTES E ALIMENTOS -->
+                    <div id="painel-admin-gestao" class="d-none mb-5">
+                        <div class="alert alert-success d-flex align-items-center mb-4">
+                            <i class="bi bi-shield-lock-fill fs-4 me-3"></i>
+                            <div>
+                                <strong>Painel Administrativo da Nutricionista:</strong> Aqui você registra novos pacientes/clientes e cadastra os alimentos base para o cardápio.
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <!-- 1. REGISTRAR CLIENTE -->
+                            <div class="col-lg-4">
+                                <div class="card card-custom h-100">
+                                    <div class="card-header card-header-nutri fw-bold">
+                                        <i class="bi bi-person-plus-fill me-1"></i> Registrar Novo Cliente
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-bold">Usuário do Paciente</label>
+                                            <input type="text" id="novo-cliente-user" class="form-control form-control-sm" placeholder="Ex: maria.silva">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Senha Inicial</label>
+                                            <input type="password" id="novo-cliente-senha" class="form-control form-control-sm" placeholder="******">
+                                        </div>
+                                        <button class="btn btn-terracota btn-sm w-100" onclick="registrarCliente()">
+                                            <i class="bi bi-check2-circle me-1"></i> Cadastrar Cliente
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. CADASTRAR GRUPO E REFEIÇÃO -->
+                            <div class="col-lg-4">
+                                <div class="card card-custom h-100">
+                                    <div class="card-header card-header-nutri fw-bold">
+                                        <i class="bi bi-tags-fill me-1"></i> Grupos & Refeições
+                                    </div>
+                                    <div class="card-body">
+                                        <label class="form-label small fw-bold">Novo Grupo Alimentar</label>
+                                        <div class="input-group input-group-sm mb-3">
+                                            <input type="text" id="novo-grupo-nome" class="form-control" placeholder="Ex: Proteínas, Carboidratos...">
+                                            <button class="btn btn-nutri" onclick="cadastrarGrupo()">Salvar</button>
+                                        </div>
+
+                                        <label class="form-label small fw-bold">Nova Refeição</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" id="nova-refeicao-nome" class="form-control" placeholder="Ex: Café da Manhã, Almoço...">
+                                            <button class="btn btn-nutri" onclick="cadastrarRefeicao()">Salvar</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. CADASTRAR INGREDIENTE -->
+                            <div class="col-lg-4">
+                                <div class="card card-custom h-100">
+                                    <div class="card-header card-header-nutri fw-bold">
+                                        <i class="bi bi-basket-fill me-1"></i> Cadastrar Ingrediente
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-2">
+                                            <input type="text" id="novo-ing-nome" class="form-control form-control-sm" placeholder="Nome (Ex: Peito de Frango 100g)">
+                                        </div>
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-6">
+                                                <select id="select-grupo-ing" class="form-select form-select-sm">
+                                                    <option value="">Grupo...</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-6">
+                                                <select id="select-refeicao-ing" class="form-select form-select-sm">
+                                                    <option value="">Refeição...</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-nutri btn-sm w-100" onclick="cadastrarIngrediente()">
+                                            <i class="bi bi-plus-lg me-1"></i> Adicionar Ingrediente
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-5">
+                    </div>
+
+                    <!-- SEÇÃO COMPARTILHADA (ADMIN E CLIENTE): MONTADOR INTERATIVO DE CARDÁPIO -->
+                    <div class="row g-4">
+                        <!-- COLUNA ESQUERDA: SELEÇÃO DE INGREDIENTES -->
+                        <div class="col-lg-7">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                <h4 class="fw-bold mb-0"><i class="bi bi-ui-checks me-2 text-success"></i>Monte seu Prato / Refeição</h4>
+                                <select id="filtro-refeicao" class="form-select form-select-sm w-auto" onchange="renderizarIngredientes()">
+                                    <option value="todas">Todas as Refeições</option>
+                                </select>
+                            </div>
+
+                            <div id="lista-ingredientes-disponiveis" class="row row-cols-1 row-cols-md-2 g-2">
+                                <!-- Ingredientes carregados via JS -->
+                            </div>
+                        </div>
+
+                        <!-- COLUNA DIREITA: PRATO EM MONTAGEM -->
+                        <div class="col-lg-5">
+                            <div class="card card-custom sticky-top" style="top: 20px;">
+                                <div class="card-header card-header-nutri fw-bold d-flex justify-content-between align-items-center">
+                                    <span><i class="bi bi-journal-check me-2"></i>Meu Prato Personalizado</span>
+                                    <span id="badge-qtd-ing" class="badge bg-warning text-dark">0 itens</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-bold">Nome do Prato / Refeição *</label>
+                                        <input type="text" id="nome-prato-montado" class="form-control" placeholder="Ex: Meu Almoço Pós-Treino">
+                                    </div>
+
+                                    <label class="form-label small fw-bold">Ingredientes Selecionados:</label>
+                                    <ul id="lista-prato-atual" class="list-group list-group-flush mb-3" style="max-height: 220px; overflow-y: auto;">
+                                        <li class="list-group-item text-muted text-center small py-3">Clique nos alimentos ao lado para montar seu prato.</li>
+                                    </ul>
+
+                                    <button id="btn-salvar-prato" class="btn btn-nutri w-100 py-2" onclick="salvarPratoMontado()" disabled>
+                                        <i class="bi bi-save me-1"></i> Salvar no Meu Cardápio
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LISTA DE PRATOS JÁ MONTADOS -->
+                    <div class="mt-5">
+                        <h4 class="fw-bold mb-3"><i class="bi bi-card-list me-2 text-success"></i>Cardápios / Pratos Salvos</h4>
+                        <div id="grid-pratos-salvos" class="row row-cols-1 row-cols-md-3 g-3"></div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL DE LOGIN -->
+    <div class="modal fade" id="modalLogin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header card-header-nutri">
+                    <h5 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Acesso ao Sistema</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Usuário</label>
+                        <input type="text" id="login-usuario" class="form-control" placeholder="Digite seu usuário">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Senha</label>
+                        <input type="password" id="login-senha" class="form-control" placeholder="Digite sua senha">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-nutri px-4" onclick="fazerLogin()">Entrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOTSTRAP & APP.JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

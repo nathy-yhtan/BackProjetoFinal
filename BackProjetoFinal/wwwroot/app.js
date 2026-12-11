@@ -1,1 +1,461 @@
-﻿
+﻿const API_BASE_URL = "https://localhost:7157";
+let todosIngredientes = [];
+let todosGrupos = [];
+let todasRefeicoes = [];
+let pratoEmMontagem = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+    atualizarInterfacePorPerfil();
+    carregarFeedInstagram();
+});
+
+// =========================================================
+// AUTENTICAÇÃO E CONTROLE DE PERFIL (ADMIN vs CLIENTE)
+// =========================================================
+function getAuthData() {
+    return {
+        token: localStorage.getItem("nutri_token"),
+        usuario: localStorage.getItem("nutri_usuario"),
+        perfil: localStorage.getItem("nutri_perfil") // "Admin" ou "Cliente"
+    };
+}
+
+function atualizarInterfacePorPerfil() {
+    const { token, usuario, perfil } = getAuthData();
+
+    const areaDeslogado = document.getElementById("area-deslogado");
+    const areaLogado = document.getElementById("area-logado");
+    const painelInstaAdmin = document.getElementById("painel-admin-instagram");
+    const avisoNaoLogado = document.getElementById("aviso-nao-logado");
+    const conteudoLogado = document.getElementById("conteudo-logado-cardapio");
+    const painelAdminGestao = document.getElementById("painel-admin-gestao");
+
+    if (token) {
+        areaDeslogado.classList.add("d-none");
+        areaLogado.classList.remove("d-none");
+        areaLogado.classList.add("d-flex");
+
+        document.getElementById("label-usuario-logado").innerText = usuario;
+        const badge = document.getElementById("badge-perfil-logado");
+        badge.innerText = perfil === "Admin" ? "Nutricionista (Admin)" : "Cliente";
+        badge.className = perfil === "Admin" ? "badge bg-danger" : "badge bg-success";
+
+        avisoNaoLogado.classList.add("d-none");
+        conteudoLogado.classList.remove("d-none");
+
+        // Mostra painéis administrativos APENAS se for Admin
+        if (perfil === "Admin") {
+            painelInstaAdmin.classList.remove("d-none");
+            painelAdminGestao.classList.remove("d-none");
+        } else {
+            painelInstaAdmin.classList.add("d-none");
+            painelAdminGestao.classList.add("d-none");
+        }
+
+        carregarDadosCardapio();
+    } else {
+        areaDeslogado.classList.remove("d-none");
+        areaLogado.classList.add("d-none");
+        areaLogado.classList.remove("d-flex");
+
+        painelInstaAdmin.classList.add("d-none");
+        avisoNaoLogado.classList.remove("d-none");
+        conteudoLogado.classList.add("d-none");
+        painelAdminGestao.classList.add("d-none");
+    }
+}
+
+async function fazerLogin() {
+    const nomeUsuario = document.getElementById("login-usuario").value.trim();
+    const senha = document.getElementById("login-senha").value.trim();
+
+    if (!nomeUsuario || !senha) {
+        alert("Preencha usuário e senha.");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/Auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nomeUsuario, senha })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro || "Falha no login");
+
+        localStorage.setItem("nutri_token", data.token);
+        localStorage.setItem("nutri_usuario", data.usuario);
+        localStorage.setItem("nutri_perfil", data.perfil);
+
+        // Fecha o modal
+        const modalEl = document.getElementById("modalLogin");
+        bootstrap.Modal.getInstance(modalEl).hide();
+
+        atualizarInterfacePorPerfil();
+        carregarFeedInstagram(); // Recarrega para exibir botão excluir se for Admin
+    } catch (err) {
+        alert(`Erro: ${err.message}`);
+    }
+}
+
+function fazerLogout() {
+    localStorage.removeItem("nutri_token");
+    localStorage.removeItem("nutri_usuario");
+    localStorage.removeItem("nutri_perfil");
+    pratoEmMontagem = [];
+    atualizarInterfacePorPerfil();
+    carregarFeedInstagram();
+}
+
+// =========================================================
+// ABA 1: FEED DO INSTAGRAM
+// =========================================================
+async function carregarFeedInstagram() {
+    const grid = document.getElementById("grid-instagram");
+    const { perfil } = getAuthData();
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/Instagram`);
+        const posts = await res.json();
+
+        if (posts.length === 0) {
+            grid.innerHTML = `<div class="col-12"><div class="alert alert-light border text-center">Nenhuma publicação no feed ainda.</div></div>`;
+            return;
+        }
+
+        grid.innerHTML = "";
+        posts.forEach(post => {
+            const dataFmt = new Date(post.dataPublicacao).toLocaleDateString("pt-BR");
+            const btnExcluir = perfil === "Admin"
+                ? `<button class="btn btn-sm btn-outline-danger" onclick="excluirPostInstagram(${post.id})"><i class="bi bi-trash"></i></button>`
+                : "";
+            const btnLink = post.linkInstagram
+                ? `<a href="${post.linkInstagram}" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-instagram me-1"></i>Ver no Instagram</a>`
+                : "";
+
+            grid.innerHTML += `
+                <div class="col">
+                    <div class="card card-custom h-100">
+                        <img src="${post.imagemUrl}" class="card-img-top insta-img" alt="Post Instagram" onerror="this.src='https://placehold.co/600x400?text=Nutrição'">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <p class="card-text">${post.legenda}</p>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <small class="text-muted">${dataFmt}</small>
+                                <div class="d-flex gap-2">
+                                    ${btnLink}
+                                    ${btnExcluir}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    } catch (err) {
+        grid.innerHTML = `<div class="col-12"><div class="alert alert-danger">Erro ao carregar feed do Instagram.</div></div>`;
+    }
+}
+
+async function publicarPostInstagram() {
+    const { token } = getAuthData();
+    const imagemUrl = document.getElementById("insta-img-url").value.trim();
+    const legenda = document.getElementById("insta-legenda").value.trim();
+    const linkInstagram = document.getElementById("insta-link").value.trim();
+
+    if (!imagemUrl || !legenda) {
+        alert("Preencha a URL da imagem e a legenda!");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/Instagram`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ imagemUrl, legenda, linkInstagram })
+        });
+
+        if (!res.ok) throw new Error("Apenas a nutricionista (Admin) pode publicar.");
+
+        document.getElementById("insta-img-url").value = "";
+        document.getElementById("insta-legenda").value = "";
+        document.getElementById("insta-link").value = "";
+        carregarFeedInstagram();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+async function excluirPostInstagram(id) {
+    if (!confirm("Remover esta publicação?")) return;
+    const { token } = getAuthData();
+
+    await fetch(`${API_BASE_URL}/api/Instagram/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    carregarFeedInstagram();
+}
+
+// =========================================================
+// ABA 2: FUNÇÕES EXCLUSIVAS DO ADMIN (CLIENTES E ALIMENTOS)
+// =========================================================
+async function registrarCliente() {
+    const { token } = getAuthData();
+    const nomeUsuario = document.getElementById("novo-cliente-user").value.trim();
+    const senha = document.getElementById("novo-cliente-senha").value.trim();
+
+    if (!nomeUsuario || !senha) return alert("Informe usuário e senha do cliente.");
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/Auth/registrar`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ nomeUsuario, senha, perfil: "Cliente" })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro || "Erro ao registrar cliente.");
+
+        alert(`✅ Cliente "${nomeUsuario}" registrado com sucesso!`);
+        document.getElementById("novo-cliente-user").value = "";
+        document.getElementById("novo-cliente-senha").value = "";
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+async function cadastrarGrupo() {
+    const { token } = getAuthData();
+    const nome = document.getElementById("novo-grupo-nome").value.trim();
+    if (!nome) return;
+
+    const res = await fetch(`${API_BASE_URL}/api/Grupo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ nome })
+    });
+
+    if (res.ok) {
+        document.getElementById("novo-grupo-nome").value = "";
+        carregarDadosCardapio();
+    } else {
+        alert("Erro ao cadastrar grupo.");
+    }
+}
+
+async function cadastrarRefeicao() {
+    const { token } = getAuthData();
+    const nome = document.getElementById("nova-refeicao-nome").value.trim();
+    if (!nome) return;
+
+    const res = await fetch(`${API_BASE_URL}/api/Refeicao`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ nome })
+    });
+
+    if (res.ok) {
+        document.getElementById("nova-refeicao-nome").value = "";
+        carregarDadosCardapio();
+    } else {
+        alert("Erro ao cadastrar refeição.");
+    }
+}
+
+async function cadastrarIngrediente() {
+    const { token } = getAuthData();
+    const nome = document.getElementById("novo-ing-nome").value.trim();
+    const grupoId = parseInt(document.getElementById("select-grupo-ing").value);
+    const refeicaoId = parseInt(document.getElementById("select-refeicao-ing").value);
+
+    if (!nome || !grupoId || !refeicaoId) {
+        return alert("Preencha nome, grupo e refeição do ingrediente.");
+    }
+
+    const res = await fetch(`${API_BASE_URL}/api/Ingredientes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ nome, grupoId, refeicaoId })
+    });
+
+    if (res.ok) {
+        document.getElementById("novo-ing-nome").value = "";
+        carregarDadosCardapio();
+    } else {
+        alert("Erro ao cadastrar ingrediente.");
+    }
+}
+
+// =========================================================
+// ABA 2: MONTADOR DE CARDÁPIO INTERATIVO (ADMIN & CLIENTE)
+// =========================================================
+async function carregarDadosCardapio() {
+    try {
+        const [resGrupos, resRefeicoes, resIng, resPratos] = await Promise.all([
+            fetch(`${API_BASE_URL}/api/Grupo`),
+            fetch(`${API_BASE_URL}/api/Refeicao`),
+            fetch(`${API_BASE_URL}/api/Ingredientes`),
+            fetch(`${API_BASE_URL}/api/Prato`)
+        ]);
+
+        todosGrupos = await resGrupos.json();
+        todasRefeicoes = await resRefeicoes.json();
+        todosIngredientes = await resIng.json();
+        const pratos = await resPratos.json();
+
+        preencherSelects();
+        renderizarIngredientes();
+        renderizarPratosSalvos(pratos);
+    } catch (err) {
+        console.error("Erro ao carregar dados do cardápio:", err);
+    }
+}
+
+function preencherSelects() {
+    const selGrupo = document.getElementById("select-grupo-ing");
+    const selRef = document.getElementById("select-refeicao-ing");
+    const filtroRef = document.getElementById("filtro-refeicao");
+
+    selGrupo.innerHTML = `<option value="">Grupo...</option>` +
+        todosGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join("");
+
+    selRef.innerHTML = `<option value="">Refeição...</option>` +
+        todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
+
+    filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` +
+        todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
+}
+
+function renderizarIngredientes() {
+    const container = document.getElementById("lista-ingredientes-disponiveis");
+    const filtro = document.getElementById("filtro-refeicao").value;
+
+    const filtrados = filtro === "todas"
+        ? todosIngredientes
+        : todosIngredientes.filter(i => i.refeicaoId == filtro);
+
+    if (filtrados.length === 0) {
+        container.innerHTML = `<div class="col-12"><div class="alert alert-light border">Nenhum ingrediente cadastrado para esta refeição.</div></div>`;
+        return;
+    }
+
+    container.innerHTML = filtrados.map(ing => {
+        const grupoNome = todosGrupos.find(g => g.id === ing.grupoId)?.nome || "Geral";
+        const refNome = todasRefeicoes.find(r => r.id === ing.refeicaoId)?.nome || "";
+        const jaSelecionado = pratoEmMontagem.some(item => item.id === ing.id);
+
+        return `
+            <div class="col">
+                <div class="card ingrediente-check-card p-2 h-100 ${jaSelecionado ? 'border-success bg-light' : ''}" onclick="alternarIngredientePrato(${ing.id})">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${ing.nome}</div>
+                            <small class="text-muted">${grupoNome} • ${refNome}</small>
+                        </div>
+                        <i class="bi ${jaSelecionado ? 'bi-check-circle-fill text-success' : 'bi-plus-circle text-secondary'} fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function alternarIngredientePrato(id) {
+    const existe = pratoEmMontagem.find(i => i.id === id);
+    if (existe) {
+        pratoEmMontagem = pratoEmMontagem.filter(i => i.id !== id);
+    } else {
+        const ing = todosIngredientes.find(i => i.id === id);
+        if (ing) pratoEmMontagem.push(ing);
+    }
+    renderizarIngredientes();
+    renderizarPratoAtual();
+}
+
+function renderizarPratoAtual() {
+    const lista = document.getElementById("lista-prato-atual");
+    const badge = document.getElementById("badge-qtd-ing");
+    const btnSalvar = document.getElementById("btn-salvar-prato");
+
+    badge.innerText = `${pratoEmMontagem.length} item(ns)`;
+    btnSalvar.disabled = pratoEmMontagem.length === 0;
+
+    if (pratoEmMontagem.length === 0) {
+        lista.innerHTML = `<li class="list-group-item text-muted text-center small py-3">Clique nos alimentos ao lado para montar seu prato.</li>`;
+        return;
+    }
+
+    lista.innerHTML = pratoEmMontagem.map(item => `
+        <li class="list-group-item d-flex justify-content-between align-items-center px-1">
+            <span>${item.nome}</span>
+            <button class="btn btn-sm btn-link text-danger p-0" onclick="alternarIngredientePrato(${item.id})">
+                <i class="bi bi-x-circle"></i>
+            </button>
+        </li>
+    `).join("");
+}
+
+async function salvarPratoMontado() {
+    const { token } = getAuthData();
+    const nome = document.getElementById("nome-prato-montado").value.trim();
+
+    if (!nome) return alert("Dê um nome para o seu prato (ex: Café da Manhã).");
+
+    const payload = {
+        nome: nome,
+        ingredientesIds: pratoEmMontagem.map(i => i.id)
+    };
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/Prato`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error("Erro ao salvar prato.");
+
+        alert("🥗 Prato salvo no seu cardápio com sucesso!");
+        document.getElementById("nome-prato-montado").value = "";
+        pratoEmMontagem = [];
+        renderizarPratoAtual();
+        carregarDadosCardapio();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+function renderizarPratosSalvos(pratos) {
+    const grid = document.getElementById("grid-pratos-salvos");
+    if (!pratos || pratos.length === 0) {
+        grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato montado ainda.</p></div>`;
+        return;
+    }
+
+    grid.innerHTML = pratos.map(p => {
+        const tagsIng = (p.ingredientes || [])
+            .map(i => `<span class="badge bg-light text-dark border me-1 mb-1">${i.nome}</span>`)
+            .join("") || `<small class="text-muted">Sem ingredientes vinculados</small>`;
+
+        return `
+            <div class="col">
+                <div class="card card-custom h-100">
+                    <div class="card-body">
+                        <h6 class="fw-bold text-success mb-2"><i class="bi bi-check2-square me-1"></i>${p.nome}</h6>
+                        <div>${tagsIng}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}

@@ -7,5 +7,7 @@ namespace BackProjetoFinal.DTOs
         [Required(ErrorMessage = "O nome é obrigatório.")]
         [StringLength(100, MinimumLength = 2, ErrorMessage = "Mínimo de 2 caractéres e máximo de 100.")]
         public string Nome { get; set; } = string.Empty;
+
+        public List<int> IngredientesIds { get; set; } = new();
     }
 }

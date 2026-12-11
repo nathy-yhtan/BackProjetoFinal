@@ -22,7 +22,7 @@ namespace BackProjetoFinal.Controller
         [HttpGet]
         public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
 
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Post(RefeicaoDTO refeicaoDTO)
         {
@@ -38,7 +38,7 @@ namespace BackProjetoFinal.Controller
             }
         }
 
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Put(int id, RefeicaoDTO refeicaoDTO)
         {
@@ -53,7 +53,7 @@ namespace BackProjetoFinal.Controller
             }
         }
 
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
