@@ -46,13 +46,20 @@ namespace BackProjetoFinal.Controller
         [HttpPost]
         public async Task<ActionResult<PostInstagram>> Post([FromBody] PostInstagramDTO dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.ImagemUrl) &&
+                string.IsNullOrWhiteSpace(dto.Legenda) &&
+                string.IsNullOrWhiteSpace(dto.LinkInstagram))
+            {
+                return BadRequest(new { erro = "Informe ao menos a URL da imagem, a legenda ou o link do Instagram." });
+            }
+
             try
             {
                 var novoPost = new PostInstagram
                 {
-                    ImagemUrl = dto.ImagemUrl,
-                    Legenda = dto.Legenda,
-                    LinkInstagram = dto.LinkInstagram,
+                    ImagemUrl = string.IsNullOrWhiteSpace(dto.ImagemUrl) ? null : dto.ImagemUrl.Trim(),
+                    Legenda = string.IsNullOrWhiteSpace(dto.Legenda) ? null : dto.Legenda.Trim(),
+                    LinkInstagram = string.IsNullOrWhiteSpace(dto.LinkInstagram) ? null : dto.LinkInstagram.Trim(),
                     DataPublicacao = DateTime.UtcNow
                 };
 
@@ -71,6 +78,14 @@ namespace BackProjetoFinal.Controller
         [HttpPut("{id}")]
         public async Task<IActionResult> Put(int id, [FromBody] PostInstagramDTO dto)
         {
+            // 1. Impede que o post seja editado deixando todos os campos em branco
+            if (string.IsNullOrWhiteSpace(dto.ImagemUrl) &&
+                string.IsNullOrWhiteSpace(dto.Legenda) &&
+                string.IsNullOrWhiteSpace(dto.LinkInstagram))
+            {
+                return BadRequest(new { erro = "Informe ao menos a URL da imagem, a legenda ou o link do Instagram." });
+            }
+
             var post = await _context.PostsInstagram.FindAsync(id);
             if (post == null)
             {
@@ -79,9 +94,10 @@ namespace BackProjetoFinal.Controller
 
             try
             {
-                post.ImagemUrl = dto.ImagemUrl;
-                post.Legenda = dto.Legenda;
-                post.LinkInstagram = dto.LinkInstagram;
+                // 2. Normaliza campos vazios para null e remove espaços extras nas pontas
+                post.ImagemUrl = string.IsNullOrWhiteSpace(dto.ImagemUrl) ? null : dto.ImagemUrl.Trim();
+                post.Legenda = string.IsNullOrWhiteSpace(dto.Legenda) ? null : dto.Legenda.Trim();
+                post.LinkInstagram = string.IsNullOrWhiteSpace(dto.LinkInstagram) ? null : dto.LinkInstagram.Trim();
 
                 await _context.SaveChangesAsync();
                 return Ok(new { mensagem = "Publicação atualizada com sucesso." });

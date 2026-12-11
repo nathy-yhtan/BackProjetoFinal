@@ -126,32 +126,63 @@ async function carregarFeedInstagram() {
 
         grid.innerHTML = "";
         posts.forEach(post => {
-            const dataFmt = new Date(post.dataPublicacao).toLocaleDateString("pt-BR");
             const btnExcluir = perfil === "Admin"
-                ? `<button class="btn btn-sm btn-outline-danger" onclick="excluirPostInstagram(${post.id})"><i class="bi bi-trash"></i></button>`
+                ? `<button class="btn btn-sm btn-outline-danger" onclick="excluirPostInstagram(${post.id})" title="Excluir publicação"><i class="bi bi-trash"></i></button>`
                 : "";
             const btnLink = post.linkInstagram
                 ? `<a href="${post.linkInstagram}" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-instagram me-1"></i>Ver no Instagram</a>`
                 : "";
 
-            grid.innerHTML += `
-                <div class="col">
-                    <div class="card card-custom h-100">
-                        <img src="${post.imagemUrl}" class="card-img-top insta-img" alt="Post Instagram" onerror="this.src='https://placehold.co/600x400?text=Nutrição'">
-                        <div class="card-body d-flex flex-column justify-content-between">
-                            <p class="card-text">${post.legenda}</p>
-                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                                <small class="text-muted">${dataFmt}</small>
-                                <div class="d-flex gap-2">
-                                    ${btnLink}
-                                    ${btnExcluir}
-                                </div>
+            const temAcoes = btnLink || btnExcluir;
+            const rodapeEmbed = temAcoes
+                ? `<div class="card-footer bg-white d-flex justify-content-center align-items-center gap-2">${btnLink}${btnExcluir}</div>`
+                : "";
+            const rodapeCard = temAcoes
+                ? `<div class="d-flex justify-content-center align-items-center gap-2 pt-2 border-top">${btnLink}${btnExcluir}</div>`
+                : "";
+
+            // Caso 1: Só informou o link do Instagram (sem foto própria) -> Embed oficial
+            if (!post.imagemUrl && post.linkInstagram) {
+                const linkLimpo = post.linkInstagram.split("?")[0];
+                const legendaOpcional = post.legenda ? `<p class="card-text px-3 pt-3 mb-1">${post.legenda}</p>` : "";
+
+                grid.innerHTML += `
+                    <div class="col">
+                        <div class="card card-custom">
+                            ${legendaOpcional}
+                            <div class="card-body p-2 d-flex justify-content-center align-items-center overflow-hidden">
+                                <blockquote class="instagram-media" data-instgrm-permalink="${linkLimpo}" data-instgrm-version="14" style="width:100%; margin:0;"></blockquote>
+                            </div>
+                            ${rodapeEmbed}
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Caso 2: Postagem independente (com imagem e/ou legenda própria)
+                const imgHtml = post.imagemUrl
+                    ? `<img src="${post.imagemUrl}" class="card-img-top insta-img" alt="Post" onerror="this.src='https://placehold.co/600x400?text=Nutrição'">`
+                    : "";
+                const legendaHtml = post.legenda
+                    ? `<p class="card-text ${temAcoes ? 'mb-3' : 'mb-0'}">${post.legenda}</p>`
+                    : "";
+
+                grid.innerHTML += `
+                    <div class="col">
+                        <div class="card card-custom">
+                            ${imgHtml}
+                            <div class="card-body">
+                                ${legendaHtml}
+                                ${rodapeCard}
                             </div>
                         </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
         });
+
+        if (window.instgrm) {
+            window.instgrm.Embeds.process();
+        }
     } catch (err) {
         grid.innerHTML = `<div class="col-12"><div class="alert alert-danger">Erro ao carregar feed do Instagram.</div></div>`;
     }
@@ -163,8 +194,8 @@ async function publicarPostInstagram() {
     const legenda = document.getElementById("insta-legenda").value.trim();
     const linkInstagram = document.getElementById("insta-link").value.trim();
 
-    if (!imagemUrl || !legenda) {
-        alert("Preencha a URL da imagem e a legenda!");
+    if (!imagemUrl && !legenda && !linkInstagram) {
+        alert("Preencha ao menos um campo (Link do Instagram, URL da imagem ou Legenda)!");
         return;
     }
 
@@ -175,10 +206,15 @@ async function publicarPostInstagram() {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`
             },
-            body: JSON.stringify({ imagemUrl, legenda, linkInstagram })
+            body: JSON.stringify({
+                imagemUrl: imagemUrl || null,
+                legenda: legenda || null,
+                linkInstagram: linkInstagram || null
+            })
         });
 
-        if (!res.ok) throw new Error("Apenas a nutricionista (Admin) pode publicar.");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro || "Apenas a nutricionista (Admin) pode publicar.");
 
         document.getElementById("insta-img-url").value = "";
         document.getElementById("insta-legenda").value = "";

@@ -80,11 +80,9 @@ namespace BackProjetoFinal.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("ImagemUrl")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Legenda")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
