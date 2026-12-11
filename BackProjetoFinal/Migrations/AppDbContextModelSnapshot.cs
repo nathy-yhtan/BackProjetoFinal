@@ -22,6 +22,34 @@ namespace BackProjetoFinal.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("BackProjetoFinal.Models.ClienteIngrediente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IngredientesId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ObservacaoQuantidade")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientesId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("ClienteIngredientes");
+                });
+
             modelBuilder.Entity("BackProjetoFinal.Models.Grupo", b =>
                 {
                     b.Property<int>("Id")
@@ -167,6 +195,25 @@ namespace BackProjetoFinal.Migrations
                     b.HasIndex("PratosId");
 
                     b.ToTable("IngredientesPrato");
+                });
+
+            modelBuilder.Entity("BackProjetoFinal.Models.ClienteIngrediente", b =>
+                {
+                    b.HasOne("BackProjetoFinal.Models.Ingredientes", "Ingrediente")
+                        .WithMany()
+                        .HasForeignKey("IngredientesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BackProjetoFinal.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingrediente");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("BackProjetoFinal.Models.Ingredientes", b =>

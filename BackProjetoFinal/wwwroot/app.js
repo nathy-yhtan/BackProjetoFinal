@@ -1,8 +1,11 @@
 ﻿const API_BASE_URL = "https://localhost:7157";
+
 let todosIngredientes = [];
 let todosGrupos = [];
 let todasRefeicoes = [];
 let pratoEmMontagem = [];
+let observacoesDoCliente = []; // Armazena { ingredientesId, observacaoQuantidade }
+let todosClientes = [];
 
 document.addEventListener("DOMContentLoaded", () => {
     atualizarInterfacePorPerfil();
@@ -43,7 +46,6 @@ function atualizarInterfacePorPerfil() {
         avisoNaoLogado.classList.add("d-none");
         conteudoLogado.classList.remove("d-none");
 
-        // Mostra painéis administrativos APENAS se for Admin
         if (perfil === "Admin") {
             painelInstaAdmin.classList.remove("d-none");
             painelAdminGestao.classList.remove("d-none");
@@ -88,12 +90,11 @@ async function fazerLogin() {
         localStorage.setItem("nutri_usuario", data.usuario);
         localStorage.setItem("nutri_perfil", data.perfil);
 
-        // Fecha o modal
         const modalEl = document.getElementById("modalLogin");
         bootstrap.Modal.getInstance(modalEl).hide();
 
         atualizarInterfacePorPerfil();
-        carregarFeedInstagram(); // Recarrega para exibir botão excluir se for Admin
+        carregarFeedInstagram();
     } catch (err) {
         alert(`Erro: ${err.message}`);
     }
@@ -104,6 +105,8 @@ function fazerLogout() {
     localStorage.removeItem("nutri_usuario");
     localStorage.removeItem("nutri_perfil");
     pratoEmMontagem = [];
+    observacoesDoCliente = [];
+    todosClientes = [];
     atualizarInterfacePorPerfil();
     carregarFeedInstagram();
 }
@@ -141,7 +144,6 @@ async function carregarFeedInstagram() {
                 ? `<div class="d-flex justify-content-center align-items-center gap-2 pt-2 border-top">${btnLink}${btnExcluir}</div>`
                 : "";
 
-            // Caso 1: Só informou o link do Instagram (sem foto própria) -> Embed oficial
             if (!post.imagemUrl && post.linkInstagram) {
                 const linkLimpo = post.linkInstagram.split("?")[0];
                 const legendaOpcional = post.legenda ? `<p class="card-text px-3 pt-3 mb-1">${post.legenda}</p>` : "";
@@ -158,7 +160,6 @@ async function carregarFeedInstagram() {
                     </div>
                 `;
             } else {
-                // Caso 2: Postagem independente (com imagem e/ou legenda própria)
                 const imgHtml = post.imagemUrl
                     ? `<img src="${post.imagemUrl}" class="card-img-top insta-img" alt="Post" onerror="this.src='https://placehold.co/600x400?text=Nutrição'">`
                     : "";
@@ -262,6 +263,7 @@ async function registrarCliente() {
         alert(`✅ Cliente "${nomeUsuario}" registrado com sucesso!`);
         document.getElementById("novo-cliente-user").value = "";
         document.getElementById("novo-cliente-senha").value = "";
+        carregarDadosCardapio(); // Atualiza o select de clientes automaticamente
     } catch (err) {
         alert(err.message);
     }
@@ -329,22 +331,65 @@ async function cadastrarIngrediente() {
     }
 }
 
+async function salvarObservacaoCliente() {
+    const { token } = getAuthData();
+    const usuarioId = parseInt(document.getElementById("select-cliente-obs").value);
+    const ingredientesId = parseInt(document.getElementById("select-ingrediente-obs").value);
+    const observacaoQuantidade = document.getElementById("input-obs-quantidade").value.trim();
+
+    if (!usuarioId || !ingredientesId || !observacaoQuantidade) {
+        return alert("Selecione o cliente, o ingrediente e informe a quantidade/observação.");
+    }
+
+    const res = await fetch(`${API_BASE_URL}/api/ClienteIngrediente`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ usuarioId, ingredientesId, observacaoQuantidade })
+    });
+
+    if (res.ok) {
+        alert("✅ Quantidade/observação salva para o cliente!");
+        document.getElementById("input-obs-quantidade").value = "";
+    } else {
+        alert("Erro ao salvar observação.");
+    }
+}
+
 // =========================================================
 // ABA 2: MONTADOR DE CARDÁPIO INTERATIVO (ADMIN & CLIENTE)
 // =========================================================
 async function carregarDadosCardapio() {
+    const { token, perfil } = getAuthData();
     try {
-        const [resGrupos, resRefeicoes, resIng, resPratos] = await Promise.all([
+        const requisicoes = [
             fetch(`${API_BASE_URL}/api/Grupo`),
             fetch(`${API_BASE_URL}/api/Refeicao`),
             fetch(`${API_BASE_URL}/api/Ingredientes`),
-            fetch(`${API_BASE_URL}/api/Prato`)
-        ]);
+            fetch(`${API_BASE_URL}/api/Prato`),
+            fetch(`${API_BASE_URL}/api/ClienteIngrediente/meus`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            })
+        ];
 
-        todosGrupos = await resGrupos.json();
-        todasRefeicoes = await resRefeicoes.json();
-        todosIngredientes = await resIng.json();
-        const pratos = await resPratos.json();
+        if (perfil === "Admin") {
+            requisicoes.push(fetch(`${API_BASE_URL}/api/Auth/clientes`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            }));
+        }
+
+        const respostas = await Promise.all(requisicoes);
+        todosGrupos = await respostas[0].json();
+        todasRefeicoes = await respostas[1].json();
+        todosIngredientes = await respostas[2].json();
+        const pratos = await respostas[3].json();
+        observacoesDoCliente = respostas[4].ok ? await respostas[4].json() : [];
+
+        if (perfil === "Admin" && respostas[5]?.ok) {
+            todosClientes = await respostas[5].json();
+        }
 
         preencherSelects();
         renderizarIngredientes();
@@ -367,6 +412,16 @@ function preencherSelects() {
 
     filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` +
         todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
+
+    const selClienteObs = document.getElementById("select-cliente-obs");
+    const selIngObs = document.getElementById("select-ingrediente-obs");
+    if (selClienteObs && selIngObs) {
+        selClienteObs.innerHTML = `<option value="">Selecione o cliente...</option>` +
+            todosClientes.map(c => `<option value="${c.id}">${c.nomeUsuario}</option>`).join("");
+
+        selIngObs.innerHTML = `<option value="">Selecione o ingrediente...</option>` +
+            todosIngredientes.map(i => `<option value="${i.id}">${i.nome}</option>`).join("");
+    }
 }
 
 function renderizarIngredientes() {
@@ -387,6 +442,11 @@ function renderizarIngredientes() {
         const refNome = todasRefeicoes.find(r => r.id === ing.refeicaoId)?.nome || "";
         const jaSelecionado = pratoEmMontagem.some(item => item.id === ing.id);
 
+        const obsCliente = observacoesDoCliente.find(o => o.ingredientesId === ing.id);
+        const badgeQtd = obsCliente
+            ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-rulers me-1"></i>Sua porção: ${obsCliente.observacaoQuantidade}</span></div>`
+            : "";
+
         return `
             <div class="col">
                 <div class="card ingrediente-check-card p-2 h-100 ${jaSelecionado ? 'border-success bg-light' : ''}" onclick="alternarIngredientePrato(${ing.id})">
@@ -394,6 +454,7 @@ function renderizarIngredientes() {
                         <div>
                             <div class="fw-bold">${ing.nome}</div>
                             <small class="text-muted">${grupoNome} • ${refNome}</small>
+                            ${badgeQtd}
                         </div>
                         <i class="bi ${jaSelecionado ? 'bi-check-circle-fill text-success' : 'bi-plus-circle text-secondary'} fs-5"></i>
                     </div>

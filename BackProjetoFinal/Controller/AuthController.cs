@@ -1,8 +1,10 @@
-﻿using BackProjetoFinal.DTOs;
+﻿using BackProjetoFinal.Data;
+using BackProjetoFinal.DTOs;
 using BackProjetoFinal.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
@@ -52,6 +54,18 @@ namespace BackProjetoFinal.Controller
             {
                 return Unauthorized(new { erro = ex.Message });
             }
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("clientes")]
+        public async Task<IActionResult> ListarClientes([FromServices] AppDbContext context)
+        {
+            var clientes = await context.Usuarios
+                .Where(u => u.Perfil == "Cliente")
+                .Select(u => new { u.Id, u.NomeUsuario })
+                .ToListAsync();
+
+            return Ok(clientes);
         }
     }
 }
