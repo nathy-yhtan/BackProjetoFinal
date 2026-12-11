@@ -19,7 +19,7 @@ namespace BackProjetoFinal.Controller
             _authService = authService;
         }
 
-        //[Authorize(Roles = "Admin")] DESBLOQUEAR DEPOIS
+        [Authorize(Roles = "Admin")]
         [HttpPost("registrar")]
         public async Task<IActionResult> Registrar([FromBody] LoginDTO dto)
         {
