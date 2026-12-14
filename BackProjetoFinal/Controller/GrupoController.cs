@@ -1,10 +1,8 @@
-﻿using BackProjetoFinal.DTOs;
-using BackProjetoFinal.Repositories;
-using BackProjetoFinal.Service;
+﻿using BackProjetoFinal.Data;
+using BackProjetoFinal.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BackProjetoFinal.Controller
 {
@@ -12,60 +10,63 @@ namespace BackProjetoFinal.Controller
     [ApiController]
     public class GrupoController : ControllerBase
     {
-        private readonly IGrupoService _service;
+        private readonly AppDbContext _context;
 
-        public GrupoController(IGrupoService service)
+        public GrupoController(AppDbContext context)
         {
-            _service = service;
+            _context = context;
         }
 
+        // GET: api/Grupo
+        [AllowAnonymous]
         [HttpGet]
-        public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
+        public async Task<IActionResult> GetGrupos()
+        {
+            var grupos = await _context.Grupos
+                .Select(g => new { g.Id, g.Nome })
+                .ToListAsync();
 
+            return Ok(grupos);
+        }
+
+        // POST: api/Grupo
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> Post(GrupoDTO grupoDTO)
+        public async Task<IActionResult> CriarGrupo([FromBody] Grupo grupo)
         {
-            try
+            if (string.IsNullOrWhiteSpace(grupo.Nome))
             {
-                await _service.Criar(grupoDTO);
-                return Ok("Grupo cadastrado.");
+                return BadRequest(new { erro = "O nome do grupo é obrigatório." });
             }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-                //erro 400: servidor não entendeu ou recusou processar a sua solicitação devido a um problema no envio dos dados pelo navegador, aplicativo ou rede
-            }
+
+            var novoGrupo = new Grupo { Nome = grupo.Nome.Trim() };
+            _context.Grupos.Add(novoGrupo);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { novoGrupo.Id, novoGrupo.Nome });
         }
 
-        [Authorize(Roles = "Admin")]
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, GrupoDTO grupoDTO)
-        {
-            try
-            {
-                await _service.Atualizar(id, grupoDTO);
-                return Ok(new { mensagem = "Grupo atualizado com sucesso." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex);
-            }
-        }
-
+        // DELETE: api/Grupo/{id}
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> DeletarGrupo(int id)
         {
-            try
+            var grupo = await _context.Grupos.FindAsync(id);
+            if (grupo == null)
             {
-                await _service.Remover(id);
-                return Ok(new { mensagem = "Grupo deletado com sucesso." });
+                return NotFound(new { erro = "Grupo não encontrado." });
             }
-            catch (Exception ex)
+
+            bool possuiIngredientes = await _context.Ingredientes.AnyAsync(i => i.GrupoId == id);
+            if (possuiIngredientes)
             {
-                return BadRequest(ex);
+                return BadRequest(new { erro = "Não é possível excluir este grupo porque existem ingredientes vinculados a ele." });
             }
+
+            _context.Grupos.Remove(grupo);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

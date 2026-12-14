@@ -1,9 +1,7 @@
-﻿using BackProjetoFinal.DTOs;
-using BackProjetoFinal.Repositories;
+﻿using BackProjetoFinal.Data;
+using BackProjetoFinal.DTOs;
 using BackProjetoFinal.Service;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BackProjetoFinal.Controller
@@ -13,12 +11,15 @@ namespace BackProjetoFinal.Controller
     public class IngredientesController : ControllerBase
     {
         private readonly IIngredientesService _service;
+        private readonly AppDbContext _context;
 
-        public IngredientesController(IIngredientesService service)
+        public IngredientesController(IIngredientesService service, AppDbContext context)
         {
             _service = service;
+            _context = context;
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
 
@@ -29,12 +30,11 @@ namespace BackProjetoFinal.Controller
             try
             {
                 await _service.Criar(ingredientesDTO);
-                return Ok("Ingrediente cadastrado.");
+                return Ok(new { mensagem = "Ingrediente cadastrado." });
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
-                //erro 400: servidor não entendeu ou recusou processar a sua solicitação devido a um problema no envio dos dados pelo navegador, aplicativo ou rede
+                return BadRequest(new { erro = ex.Message });
             }
         }
 
@@ -49,23 +49,24 @@ namespace BackProjetoFinal.Controller
             }
             catch (Exception ex)
             {
-                return BadRequest(ex);
+                return BadRequest(new { erro = ex.Message });
             }
         }
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Deletar(int id)
         {
-            try
-            {
-                await _service.Remover(id);
-                return Ok(new { mensagem = "ingrediente deletado com sucesso." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex);
-            }
+            var item = await _context.Ingredientes.FindAsync(id);
+            if (item == null) return NotFound();
+
+            // Remove também observações vinculadas ao ingrediente
+            var obsVinculadas = _context.ClienteIngredientes.Where(ci => ci.IngredientesId == id);
+            _context.ClienteIngredientes.RemoveRange(obsVinculadas);
+
+            _context.Ingredientes.Remove(item);
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
     }
 }

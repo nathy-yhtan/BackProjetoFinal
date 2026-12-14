@@ -1,10 +1,8 @@
-﻿using BackProjetoFinal.DTOs;
-using BackProjetoFinal.Repositories;
-using BackProjetoFinal.Service;
+﻿using BackProjetoFinal.Data;
+using BackProjetoFinal.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BackProjetoFinal.Controller
 {
@@ -12,60 +10,65 @@ namespace BackProjetoFinal.Controller
     [ApiController]
     public class RefeicaoController : ControllerBase
     {
-        private readonly IRefeicaoService _service;
+        private readonly AppDbContext _context;
 
-        public RefeicaoController(IRefeicaoService service)
+        public RefeicaoController(AppDbContext context)
         {
-            _service = service;
+            _context = context;
         }
 
+        // GET: api/Refeicao
+        [AllowAnonymous]
         [HttpGet]
-        public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
+        public async Task<IActionResult> GetRefeicoes()
+        {
+            var refeicoes = await _context.Refeicoes
+                .Select(r => new { r.Id, r.Nome })
+                .ToListAsync();
 
+            return Ok(refeicoes);
+        }
+
+        // POST: api/Refeicao
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> Post(RefeicaoDTO refeicaoDTO)
+        public async Task<IActionResult> CriarRefeicao([FromBody] Refeicao refeicao)
         {
-            try
+            if (string.IsNullOrWhiteSpace(refeicao.Nome))
             {
-                await _service.Criar(refeicaoDTO);
-                return Ok("Refeição cadastrada.");
+                return BadRequest(new { erro = "O nome da refeição é obrigatório." });
             }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-                //erro 400: servidor não entendeu ou recusou processar a sua solicitação devido a um problema no envio dos dados pelo navegador, aplicativo ou rede
-            }
+
+            var novaRefeicao = new Refeicao { Nome = refeicao.Nome.Trim() };
+            _context.Refeicoes.Add(novaRefeicao);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { novaRefeicao.Id, novaRefeicao.Nome });
         }
 
-        [Authorize(Roles = "Admin")]
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, RefeicaoDTO refeicaoDTO)
-        {
-            try
-            {
-                await _service.Atualizar(id, refeicaoDTO);
-                return Ok(new { mensagem = "Refeição atualizada com sucesso." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex);
-            }
-        }
-
+        // DELETE: api/Refeicao/{id}
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> DeletarRefeicao(int id)
         {
-            try
+            var refeicao = await _context.Refeicoes.FindAsync(id);
+            if (refeicao == null)
             {
-                await _service.Remover(id);
-                return Ok(new { mensagem = "Refeição deletada com sucesso." });
+                return NotFound(new { erro = "Refeição não encontrada." });
             }
-            catch (Exception ex)
+
+            bool possuiIngredientes = await _context.Ingredientes.AnyAsync(i => i.RefeicaoId == id);
+            bool possuiPratos = await _context.Pratos.AnyAsync(p => p.RefeicaoId == id);
+
+            if (possuiIngredientes || possuiPratos)
             {
-                return BadRequest(ex);
+                return BadRequest(new { erro = "Não é possível excluir esta refeição porque existem ingredientes ou pratos vinculados a ela." });
             }
+
+            _context.Refeicoes.Remove(refeicao);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

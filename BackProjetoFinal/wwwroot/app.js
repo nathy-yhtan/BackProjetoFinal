@@ -21,7 +21,7 @@ function getAuthData() {
         token: localStorage.getItem("nutri_token"),
         usuario: localStorage.getItem("nutri_usuario"),
         perfil: localStorage.getItem("nutri_perfil") // "Admin" ou "Cliente"
-    };  
+    };
 }
 
 function atualizarInterfacePorPerfil() {
@@ -407,20 +407,26 @@ async function carregarDadosCardapio() {
 }
 
 function preencherSelects() {
+    // 1. Selects de Grupo e Refeição (Cadastro de Ingrediente, Filtro de Ingredientes, Montagem e Filtro de Pratos)
     const selGrupo = document.getElementById("select-grupo-ing");
     const selRef = document.getElementById("select-refeicao-ing");
     const filtroRef = document.getElementById("filtro-refeicao");
     const selRefPrato = document.getElementById("select-refeicao-prato");
     const filtroPratoRef = document.getElementById("filtro-prato-refeicao");
 
-    selGrupo.innerHTML = `<option value="">Grupo...</option>` +
-        todosGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join("");
+    if (selGrupo) {
+        selGrupo.innerHTML = `<option value="">Grupo...</option>` +
+            todosGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join("");
+    }
 
     const opcoesRefeicao = todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
 
-    selRef.innerHTML = `<option value="">Refeição...</option>` + opcoesRefeicao;
-    filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` + opcoesRefeicao;
-
+    if (selRef) {
+        selRef.innerHTML = `<option value="">Refeição...</option>` + opcoesRefeicao;
+    }
+    if (filtroRef) {
+        filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` + opcoesRefeicao;
+    }
     if (selRefPrato) {
         selRefPrato.innerHTML = `<option value="">Selecione a refeição...</option>` + opcoesRefeicao;
     }
@@ -428,6 +434,7 @@ function preencherSelects() {
         filtroPratoRef.innerHTML = `<option value="todas">Todas as Refeições</option>` + opcoesRefeicao;
     }
 
+    // 2. Selects de Clientes e Ingredientes (Observação por Cliente, Montagem de Prato e Filtro de Pratos)
     const opcoesClientes = todosClientes.map(c => `<option value="${c.id}">${c.nomeUsuario}</option>`).join("");
 
     const selClienteObs = document.getElementById("select-cliente-obs");
@@ -447,11 +454,33 @@ function preencherSelects() {
     if (filtroPratoCliente) {
         filtroPratoCliente.innerHTML = `<option value="todos">Todos os Clientes</option>` + opcoesClientes;
     }
+
+    // 3. Badges com botão de excluir (X) para Grupos e Refeições no painel Admin
+    const listaGruposAdmin = document.getElementById("lista-grupos-admin");
+    if (listaGruposAdmin) {
+        listaGruposAdmin.innerHTML = todosGrupos.map(g => `
+            <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+                ${g.nome}
+                <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer" onclick="excluirGrupo(${g.id})" title="Excluir grupo"></i>
+            </span>
+        `).join("");
+    }
+
+    const listaRefeicoesAdmin = document.getElementById("lista-refeicoes-admin");
+    if (listaRefeicoesAdmin) {
+        listaRefeicoesAdmin.innerHTML = todasRefeicoes.map(r => `
+            <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+                ${r.nome}
+                <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer" onclick="excluirRefeicao(${r.id})" title="Excluir refeição"></i>
+            </span>
+        `).join("");
+    }
 }
 
 function renderizarIngredientes() {
     const container = document.getElementById("lista-ingredientes-disponiveis");
     const filtro = document.getElementById("filtro-refeicao").value;
+    const { perfil } = getAuthData();
 
     const filtrados = filtro === "todas"
         ? todosIngredientes
@@ -467,9 +496,15 @@ function renderizarIngredientes() {
         const refNome = todasRefeicoes.find(r => r.id === ing.refeicaoId)?.nome || "";
         const jaSelecionado = pratoEmMontagem.some(item => item.id === ing.id);
 
+        // Verifica se existe quantidade/observação personalizada para o cliente logado
         const obsCliente = observacoesDoCliente.find(o => o.ingredientesId === ing.id);
         const badgeQtd = obsCliente
             ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-rulers me-1"></i>Sua porção: ${obsCliente.observacaoQuantidade}</span></div>`
+            : "";
+
+        // Botão de excluir visível apenas para Admin (usa event.stopPropagation() para não selecionar o card ao clicar na lixeira)
+        const btnExcluirIng = perfil === "Admin"
+            ? `<button class="btn btn-sm btn-link text-danger p-0 me-2" onclick="excluirIngrediente(event, ${ing.id})" title="Excluir ingrediente"><i class="bi bi-trash"></i></button>`
             : "";
 
         return `
@@ -481,7 +516,10 @@ function renderizarIngredientes() {
                             <small class="text-muted">${grupoNome} • ${refNome}</small>
                             ${badgeQtd}
                         </div>
-                        <i class="bi ${jaSelecionado ? 'bi-check-circle-fill text-success' : 'bi-plus-circle text-secondary'} fs-5"></i>
+                        <div class="d-flex align-items-center">
+                            ${btnExcluirIng}
+                            <i class="bi ${jaSelecionado ? 'bi-check-circle-fill text-success' : 'bi-plus-circle text-secondary'} fs-5"></i>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -579,7 +617,7 @@ function renderizarPratosSalvos() {
     const filtroCliente = document.getElementById("filtro-prato-cliente")?.value || "todos";
     const filtroRefeicao = document.getElementById("filtro-prato-refeicao")?.value || "todas";
 
-    // Aplica filtro de Cliente e de Refeição simultaneamente
+    // Aplica filtro de Cliente e de Refeição ao mesmo tempo
     const pratosFiltrados = todosPratos.filter(p => {
         const bateCliente = (perfil !== "Admin" || filtroCliente === "todos") || (p.usuarioId == filtroCliente);
         const bateRefeicao = (filtroRefeicao === "todas") || (p.refeicaoId == filtroRefeicao);
@@ -597,18 +635,25 @@ function renderizarPratosSalvos() {
             .join("") || `<small class="text-muted">Sem ingredientes vinculados</small>`;
 
         const badgeCliente = perfil === "Admin"
-            ? `<span class="badge bg-secondary-subtle text-dark border me-1"><i class="bi bi-person me-1"></i>${p.nomeCliente}</span>`
+            ? `<span class="badge bg-secondary-subtle text-dark border me-1"><i class="bi bi-person me-1"></i>${p.nomeCliente || "Geral"}</span>`
             : "";
 
-        const badgeRefeicao = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-clock me-1"></i>${p.nomeRefeicao}</span>`;
+        const badgeRefeicao = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-clock me-1"></i>${p.nomeRefeicao || "Sem refeição"}</span>`;
+
+        const btnExcluirPrato = perfil === "Admin"
+            ? `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="excluirPrato(${p.id})" title="Excluir prato"><i class="bi bi-trash"></i></button>`
+            : "";
 
         return `
             <div class="col">
                 <div class="card card-custom h-100">
                     <div class="card-body">
-                        <div class="mb-2">
-                            ${badgeCliente}
-                            ${badgeRefeicao}
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                ${badgeCliente}
+                                ${badgeRefeicao}
+                            </div>
+                            ${btnExcluirPrato}
                         </div>
                         <h6 class="fw-bold text-success mb-2"><i class="bi bi-check2-square me-1"></i>${p.nome}</h6>
                         <div>${tagsIng}</div>
@@ -617,4 +662,80 @@ function renderizarPratosSalvos() {
             </div>
         `;
     }).join("");
+}
+
+// =========================================================
+// FUNÇÕES DE EXCLUSÃO (ADMIN)
+// =========================================================
+async function excluirGrupo(id) {
+    if (!confirm("Deseja excluir este grupo alimentar?")) return;
+    const { token } = getAuthData();
+    const res = await fetch(`${API_BASE_URL}/api/Grupo/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.ok) carregarDadosCardapio();
+    else alert("Não foi possível excluir (verifique se há ingredientes usando este grupo).");
+}
+
+async function excluirRefeicao(id) {
+    if (!confirm("Deseja excluir esta refeição?")) return;
+    const { token } = getAuthData();
+    const res = await fetch(`${API_BASE_URL}/api/Refeicao/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.ok) carregarDadosCardapio();
+    else alert("Não foi possível excluir (verifique se há ingredientes ou pratos usando esta refeição).");
+}
+
+async function excluirIngrediente(event, id) {
+    event.stopPropagation(); // Evita selecionar o ingrediente ao clicar na lixeira
+    if (!confirm("Deseja excluir este ingrediente permanentemente?")) return;
+    const { token } = getAuthData();
+    const res = await fetch(`${API_BASE_URL}/api/Ingredientes/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.ok) {
+        pratoEmMontagem = pratoEmMontagem.filter(i => i.id !== id);
+        renderizarPratoAtual();
+        carregarDadosCardapio();
+    } else {
+        alert("Erro ao excluir ingrediente.");
+    }
+}
+
+async function excluirPrato(id) {
+    if (!confirm("Deseja excluir este prato do cardápio?")) return;
+    const { token } = getAuthData();
+    const res = await fetch(`${API_BASE_URL}/api/Prato/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.ok) carregarDadosCardapio();
+    else alert("Erro ao excluir prato.");
+}
+
+async function excluirObservacaoCliente() {
+    const { token } = getAuthData();
+    const usuarioId = parseInt(document.getElementById("select-cliente-obs").value);
+    const ingredientesId = parseInt(document.getElementById("select-ingrediente-obs").value);
+
+    if (!usuarioId || !ingredientesId) {
+        return alert("Selecione o cliente e o ingrediente cuja observação deseja apagar.");
+    }
+    if (!confirm("Remover a observação personalizada deste cliente para este alimento?")) return;
+
+    const res = await fetch(`${API_BASE_URL}/api/ClienteIngrediente/${usuarioId}/${ingredientesId}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.ok) {
+        alert("Observação removida!");
+        document.getElementById("input-obs-quantidade").value = "";
+        carregarDadosCardapio();
+    } else {
+        alert("Nenhuma observação encontrada para remover.");
+    }
 }

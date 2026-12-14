@@ -20,7 +20,6 @@ namespace BackProjetoFinal.Controller
             _context = context;
         }
 
-        // GET: api/ClienteIngrediente/meus (Retorna as quantidades do usuário logado)
         [HttpGet("meus")]
         public async Task<IActionResult> GetMinhasObservacoes()
         {
@@ -39,7 +38,6 @@ namespace BackProjetoFinal.Controller
             return Ok(lista);
         }
 
-        // POST: api/ClienteIngrediente (Admin define ou atualiza a quantidade de um cliente)
         [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> DefinirQuantidade([FromBody] ClienteIngredienteDTO dto)
@@ -63,6 +61,24 @@ namespace BackProjetoFinal.Controller
 
             await _context.SaveChangesAsync();
             return Ok(new { mensagem = "Quantidade personalizada salva com sucesso!" });
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{usuarioId}/{ingredientesId}")]
+        public async Task<IActionResult> RemoverObservacao(int usuarioId, int ingredientesId)
+        {
+            var obs = await _context.ClienteIngredientes
+                .FirstOrDefaultAsync(ci => ci.UsuarioId == usuarioId && ci.IngredientesId == ingredientesId);
+
+            if (obs == null)
+            {
+                return NotFound(new { erro = "Observação não encontrada para este cliente e ingrediente." });
+            }
+
+            _context.ClienteIngredientes.Remove(obs);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

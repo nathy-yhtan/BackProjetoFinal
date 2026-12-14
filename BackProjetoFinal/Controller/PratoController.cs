@@ -88,6 +88,7 @@ namespace BackProjetoFinal.Controller
             return Ok(new { mensagem = "Prato salvo com sucesso!", id = prato.Id });
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarPrato(int id)
         {
