@@ -1,71 +1,102 @@
-﻿using BackProjetoFinal.DTOs;
-using BackProjetoFinal.Repositories;
-using BackProjetoFinal.Service;
+﻿using BackProjetoFinal.Data;
+using BackProjetoFinal.DTOs;
+using BackProjetoFinal.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace BackProjetoFinal.Controller
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class PratoController : ControllerBase
     {
-        private readonly IPratoService _service;
+        private readonly AppDbContext _context;
 
-        public PratoController(IPratoService service)
+        public PratoController(AppDbContext context)
         {
-            _service = service;
+            _context = context;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get() => Ok(await _service.ListarTudo());
+        public async Task<IActionResult> GetPratos()
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var perfil = User.FindFirst(ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
 
-        [Authorize]
+            var query = _context.Pratos
+                .Include(p => p.Ingredientes)
+                .Include(p => p.Usuario)
+                .Include(p => p.Refeicao)
+                .AsQueryable();
+
+            if (perfil != "Admin" && int.TryParse(userIdStr, out int usuarioId))
+            {
+                query = query.Where(p => p.UsuarioId == usuarioId);
+            }
+
+            var pratos = await query
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Nome,
+                    p.UsuarioId,
+                    NomeCliente = p.Usuario != null ? p.Usuario.NomeUsuario : "Geral",
+                    p.RefeicaoId,
+                    NomeRefeicao = p.Refeicao != null ? p.Refeicao.Nome : "Sem refeição",
+                    Ingredientes = p.Ingredientes.Select(i => new { i.Id, i.Nome })
+                })
+                .ToListAsync();
+
+            return Ok(pratos);
+        }
+
         [HttpPost]
-        public async Task<IActionResult> Post(PratoDTO pratoDTO)
+        public async Task<IActionResult> CriarPrato([FromBody] PratoDTO dto)
         {
-            try
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var perfil = User.FindFirst(ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
+
+            int? donoDoPratoId = dto.UsuarioId;
+            if (perfil != "Admin" && int.TryParse(userIdStr, out int clienteLogadoId))
             {
-                await _service.Criar(pratoDTO);
-                return Ok("Prato cadastrado.");
+                donoDoPratoId = clienteLogadoId;
             }
-            catch (Exception ex)
+
+            if (donoDoPratoId == null)
             {
-                return BadRequest(ex.Message);
-                //erro 400: servidor não entendeu ou recusou processar a sua solicitação devido a um problema no envio dos dados pelo navegador, aplicativo ou rede
+                return BadRequest(new { erro = "Selecione o cliente para este prato." });
             }
+
+            var ingredientes = await _context.Ingredientes
+                .Where(i => dto.IngredientesIds.Contains(i.Id))
+                .ToListAsync();
+
+            var prato = new Prato
+            {
+                Nome = dto.Nome.Trim(),
+                UsuarioId = donoDoPratoId,
+                RefeicaoId = dto.RefeicaoId,
+                Ingredientes = ingredientes
+            };
+
+            _context.Pratos.Add(prato);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { mensagem = "Prato salvo com sucesso!", id = prato.Id });
         }
 
-        [Authorize]
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, PratoDTO pratoDTO)
-        {
-            try
-            {
-                await _service.Atualizar(id, pratoDTO);
-                return Ok(new { mensagem = "Prato atualizado com sucesso." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex);
-            }
-        }
-
-        [Authorize]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> DeletarPrato(int id)
         {
-            try
-            {
-                await _service.Remover(id);
-                return Ok(new { mensagem = "Prato deletado com sucesso." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex);
-            }
+            var prato = await _context.Pratos.FindAsync(id);
+            if (prato == null) return NotFound();
+
+            _context.Pratos.Remove(prato);
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
     }
 }

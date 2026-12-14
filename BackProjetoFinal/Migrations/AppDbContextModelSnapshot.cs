@@ -134,7 +134,17 @@ namespace BackProjetoFinal.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<int?>("RefeicaoId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("RefeicaoId");
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("Pratos");
                 });
@@ -233,6 +243,21 @@ namespace BackProjetoFinal.Migrations
                     b.Navigation("Grupo");
 
                     b.Navigation("Refeicao");
+                });
+
+            modelBuilder.Entity("BackProjetoFinal.Models.Prato", b =>
+                {
+                    b.HasOne("BackProjetoFinal.Models.Refeicao", "Refeicao")
+                        .WithMany()
+                        .HasForeignKey("RefeicaoId");
+
+                    b.HasOne("BackProjetoFinal.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId");
+
+                    b.Navigation("Refeicao");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("IngredientesPrato", b =>

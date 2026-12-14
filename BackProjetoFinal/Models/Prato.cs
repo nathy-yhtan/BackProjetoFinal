@@ -8,6 +8,12 @@ namespace BackProjetoFinal.Models
 
         public string Nome { get; set; }
 
+        public int? UsuarioId { get; set; }
+        public Usuario? Usuario { get; set; }
+
+        public int? RefeicaoId { get; set; }
+        public Refeicao? Refeicao { get; set; }
+
         public ICollection<Ingredientes> Ingredientes { get; set; } = new List<Ingredientes>();
     }
 }

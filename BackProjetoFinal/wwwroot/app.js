@@ -1,6 +1,7 @@
 ﻿const API_BASE_URL = "https://localhost:7157";
 
 let todosIngredientes = [];
+let todosPratos = [];
 let todosGrupos = [];
 let todasRefeicoes = [];
 let pratoEmMontagem = [];
@@ -20,7 +21,7 @@ function getAuthData() {
         token: localStorage.getItem("nutri_token"),
         usuario: localStorage.getItem("nutri_usuario"),
         perfil: localStorage.getItem("nutri_perfil") // "Admin" ou "Cliente"
-    };
+    };  
 }
 
 function atualizarInterfacePorPerfil() {
@@ -49,9 +50,13 @@ function atualizarInterfacePorPerfil() {
         if (perfil === "Admin") {
             painelInstaAdmin.classList.remove("d-none");
             painelAdminGestao.classList.remove("d-none");
+            document.getElementById("campo-cliente-prato")?.classList.remove("d-none");
+            document.getElementById("filtro-prato-cliente")?.classList.remove("d-none");
         } else {
             painelInstaAdmin.classList.add("d-none");
             painelAdminGestao.classList.add("d-none");
+            document.getElementById("campo-cliente-prato")?.classList.add("d-none");
+            document.getElementById("filtro-prato-cliente")?.classList.add("d-none");
         }
 
         carregarDadosCardapio();
@@ -368,7 +373,9 @@ async function carregarDadosCardapio() {
             fetch(`${API_BASE_URL}/api/Grupo`),
             fetch(`${API_BASE_URL}/api/Refeicao`),
             fetch(`${API_BASE_URL}/api/Ingredientes`),
-            fetch(`${API_BASE_URL}/api/Prato`),
+            fetch(`${API_BASE_URL}/api/Prato`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            }),
             fetch(`${API_BASE_URL}/api/ClienteIngrediente/meus`, {
                 headers: { "Authorization": `Bearer ${token}` }
             })
@@ -384,7 +391,7 @@ async function carregarDadosCardapio() {
         todosGrupos = respostas[0].ok ? await respostas[0].json() : [];
         todasRefeicoes = respostas[1].ok ? await respostas[1].json() : [];
         todosIngredientes = respostas[2].ok ? await respostas[2].json() : [];
-        const pratos = respostas[3].ok ? await respostas[3].json() : [];
+        todosPratos = respostas[3].ok ? await respostas[3].json() : [];
         observacoesDoCliente = respostas[4].ok ? await respostas[4].json() : [];
 
         if (perfil === "Admin" && respostas[5]?.ok) {
@@ -393,7 +400,7 @@ async function carregarDadosCardapio() {
 
         preencherSelects();
         renderizarIngredientes();
-        renderizarPratosSalvos(pratos);
+        renderizarPratosSalvos();
     } catch (err) {
         console.error("Erro ao carregar dados do cardápio:", err);
     }
@@ -403,24 +410,42 @@ function preencherSelects() {
     const selGrupo = document.getElementById("select-grupo-ing");
     const selRef = document.getElementById("select-refeicao-ing");
     const filtroRef = document.getElementById("filtro-refeicao");
+    const selRefPrato = document.getElementById("select-refeicao-prato");
+    const filtroPratoRef = document.getElementById("filtro-prato-refeicao");
 
     selGrupo.innerHTML = `<option value="">Grupo...</option>` +
         todosGrupos.map(g => `<option value="${g.id}">${g.nome}</option>`).join("");
 
-    selRef.innerHTML = `<option value="">Refeição...</option>` +
-        todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
+    const opcoesRefeicao = todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
 
-    filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` +
-        todasRefeicoes.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
+    selRef.innerHTML = `<option value="">Refeição...</option>` + opcoesRefeicao;
+    filtroRef.innerHTML = `<option value="todas">Todas as Refeições</option>` + opcoesRefeicao;
+
+    if (selRefPrato) {
+        selRefPrato.innerHTML = `<option value="">Selecione a refeição...</option>` + opcoesRefeicao;
+    }
+    if (filtroPratoRef) {
+        filtroPratoRef.innerHTML = `<option value="todas">Todas as Refeições</option>` + opcoesRefeicao;
+    }
+
+    const opcoesClientes = todosClientes.map(c => `<option value="${c.id}">${c.nomeUsuario}</option>`).join("");
 
     const selClienteObs = document.getElementById("select-cliente-obs");
     const selIngObs = document.getElementById("select-ingrediente-obs");
     if (selClienteObs && selIngObs) {
-        selClienteObs.innerHTML = `<option value="">Selecione o cliente...</option>` +
-            todosClientes.map(c => `<option value="${c.id}">${c.nomeUsuario}</option>`).join("");
-
+        selClienteObs.innerHTML = `<option value="">Selecione o cliente...</option>` + opcoesClientes;
         selIngObs.innerHTML = `<option value="">Selecione o ingrediente...</option>` +
             todosIngredientes.map(i => `<option value="${i.id}">${i.nome}</option>`).join("");
+    }
+
+    const selClientePrato = document.getElementById("select-cliente-prato");
+    if (selClientePrato) {
+        selClientePrato.innerHTML = `<option value="">Selecione o cliente...</option>` + opcoesClientes;
+    }
+
+    const filtroPratoCliente = document.getElementById("filtro-prato-cliente");
+    if (filtroPratoCliente) {
+        filtroPratoCliente.innerHTML = `<option value="todos">Todos os Clientes</option>` + opcoesClientes;
     }
 }
 
@@ -500,13 +525,27 @@ function renderizarPratoAtual() {
 }
 
 async function salvarPratoMontado() {
-    const { token } = getAuthData();
+    const { token, perfil } = getAuthData();
     const nome = document.getElementById("nome-prato-montado").value.trim();
+    const refeicaoId = parseInt(document.getElementById("select-refeicao-prato").value);
+    const usuarioId = perfil === "Admin"
+        ? parseInt(document.getElementById("select-cliente-prato").value)
+        : null;
 
-    if (!nome) return alert("Dê um nome para o seu prato (ex: Café da Manhã).");
+    if (perfil === "Admin" && !usuarioId) {
+        return alert("Selecione o cliente para quem este prato está sendo criado.");
+    }
+    if (!refeicaoId) {
+        return alert("Selecione a refeição deste prato.");
+    }
+    if (!nome) {
+        return alert("Dê um nome para o prato (ex: Segunda-feira - Opção 1).");
+    }
 
     const payload = {
         nome: nome,
+        usuarioId: usuarioId,
+        refeicaoId: refeicaoId,
         ingredientesIds: pratoEmMontagem.map(i => i.id)
     };
 
@@ -520,9 +559,10 @@ async function salvarPratoMontado() {
             body: JSON.stringify(payload)
         });
 
-        if (!res.ok) throw new Error("Erro ao salvar prato.");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro || "Erro ao salvar prato.");
 
-        alert("🥗 Prato salvo no seu cardápio com sucesso!");
+        alert("🥗 Prato salvo no cardápio com sucesso!");
         document.getElementById("nome-prato-montado").value = "";
         pratoEmMontagem = [];
         renderizarPratoAtual();
@@ -532,22 +572,44 @@ async function salvarPratoMontado() {
     }
 }
 
-function renderizarPratosSalvos(pratos) {
+function renderizarPratosSalvos() {
     const grid = document.getElementById("grid-pratos-salvos");
-    if (!pratos || pratos.length === 0) {
-        grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato montado ainda.</p></div>`;
+    const { perfil } = getAuthData();
+
+    const filtroCliente = document.getElementById("filtro-prato-cliente")?.value || "todos";
+    const filtroRefeicao = document.getElementById("filtro-prato-refeicao")?.value || "todas";
+
+    // Aplica filtro de Cliente e de Refeição simultaneamente
+    const pratosFiltrados = todosPratos.filter(p => {
+        const bateCliente = (perfil !== "Admin" || filtroCliente === "todos") || (p.usuarioId == filtroCliente);
+        const bateRefeicao = (filtroRefeicao === "todas") || (p.refeicaoId == filtroRefeicao);
+        return bateCliente && bateRefeicao;
+    });
+
+    if (pratosFiltrados.length === 0) {
+        grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato encontrado para os filtros selecionados.</p></div>`;
         return;
     }
 
-    grid.innerHTML = pratos.map(p => {
+    grid.innerHTML = pratosFiltrados.map(p => {
         const tagsIng = (p.ingredientes || [])
             .map(i => `<span class="badge bg-light text-dark border me-1 mb-1">${i.nome}</span>`)
             .join("") || `<small class="text-muted">Sem ingredientes vinculados</small>`;
+
+        const badgeCliente = perfil === "Admin"
+            ? `<span class="badge bg-secondary-subtle text-dark border me-1"><i class="bi bi-person me-1"></i>${p.nomeCliente}</span>`
+            : "";
+
+        const badgeRefeicao = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-clock me-1"></i>${p.nomeRefeicao}</span>`;
 
         return `
             <div class="col">
                 <div class="card card-custom h-100">
                     <div class="card-body">
+                        <div class="mb-2">
+                            ${badgeCliente}
+                            ${badgeRefeicao}
+                        </div>
                         <h6 class="fw-bold text-success mb-2"><i class="bi bi-check2-square me-1"></i>${p.nome}</h6>
                         <div>${tagsIng}</div>
                     </div>
