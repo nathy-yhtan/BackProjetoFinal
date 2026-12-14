@@ -381,10 +381,10 @@ async function carregarDadosCardapio() {
         }
 
         const respostas = await Promise.all(requisicoes);
-        todosGrupos = await respostas[0].json();
-        todasRefeicoes = await respostas[1].json();
-        todosIngredientes = await respostas[2].json();
-        const pratos = await respostas[3].json();
+        todosGrupos = respostas[0].ok ? await respostas[0].json() : [];
+        todasRefeicoes = respostas[1].ok ? await respostas[1].json() : [];
+        todosIngredientes = respostas[2].ok ? await respostas[2].json() : [];
+        const pratos = respostas[3].ok ? await respostas[3].json() : [];
         observacoesDoCliente = respostas[4].ok ? await respostas[4].json() : [];
 
         if (perfil === "Admin" && respostas[5]?.ok) {
