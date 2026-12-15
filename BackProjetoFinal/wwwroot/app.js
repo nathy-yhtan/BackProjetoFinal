@@ -519,7 +519,7 @@ function renderizarIngredientes() {
         // Verifica se existe quantidade/observação personalizada para o cliente logado
         const obsCliente = observacoesDoCliente.find(o => o.ingredientesId === ing.id);
         const badgeQtd = obsCliente
-            ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-rulers me-1"></i>Sua porção: ${obsCliente.observacaoQuantidade}</span></div>`
+            ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border border-success-subtle text-wrap text-start lh-sm"><i class="bi bi-rulers me-1"></i>Sua porção: ${obsCliente.observacaoQuantidade}</span></div>`
             : "";
 
         // Botão de excluir visível apenas para Admin (usa event.stopPropagation() para não selecionar o card ao clicar na lixeira)
@@ -530,13 +530,13 @@ function renderizarIngredientes() {
         return `
             <div class="col">
                 <div class="card ingrediente-check-card p-2 h-100 ${jaSelecionado ? 'border-success bg-light' : ''}" onclick="alternarIngredientePrato(${ing.id})">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div class="flex-grow-1" style="min-width: 0;">
                             <div class="fw-bold">${ing.nome}</div>
                             <small class="text-muted">${grupoNome} • ${refNome}</small>
                             ${badgeQtd}
                         </div>
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-center flex-shrink-0">
                             ${btnExcluirIng}
                             <i class="bi ${jaSelecionado ? 'bi-check-circle-fill text-success' : 'bi-plus-circle text-secondary'} fs-5"></i>
                         </div>
