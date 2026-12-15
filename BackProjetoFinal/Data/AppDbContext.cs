@@ -20,5 +20,6 @@ namespace BackProjetoFinal.Data
         public DbSet<PostInstagram> PostsInstagram { get; set; }
 
         public DbSet<ClienteIngrediente> ClienteIngredientes { get; set; }
+        public object PratoIngredientes { get; internal set; }
     }
 }

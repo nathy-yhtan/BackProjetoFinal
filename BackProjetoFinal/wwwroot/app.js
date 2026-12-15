@@ -463,7 +463,19 @@ function preencherSelects() {
         filtroPratoCliente.innerHTML = `<option value="todos">Todos os Clientes</option>` + opcoesClientes;
     }
 
-    // 3. Badges com botão de excluir (X) para Grupos e Refeições no painel Admin
+    // 3. Badges com botão de excluir (X) para Clientes, Grupos e Refeições no painel Admin
+    const listaClientesAdmin = document.getElementById("lista-clientes-admin");
+    if (listaClientesAdmin) {
+        listaClientesAdmin.innerHTML = todosClientes.length > 0
+            ? todosClientes.map(c => `
+                <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-person text-secondary"></i> ${c.nomeUsuario}
+                    <i class="bi bi-x-circle-fill text-danger" style="cursor:pointer" onclick="excluirCliente(${c.id}, '${c.nomeUsuario}')" title="Excluir cliente"></i>
+                </span>
+            `).join("")
+            : `<small class="text-muted">Nenhum cliente cadastrado.</small>`;
+    }
+
     const listaGruposAdmin = document.getElementById("lista-grupos-admin");
     if (listaGruposAdmin) {
         listaGruposAdmin.innerHTML = todosGrupos.map(g => `
@@ -777,5 +789,26 @@ async function excluirObservacaoCliente() {
         carregarDadosCardapio();
     } else {
         alert("Erro ao remover observação.");
+    }
+}
+
+async function excluirCliente(id, nomeUsuario) {
+    const confirmar = confirm(
+        `Tem certeza que deseja excluir o cliente "${nomeUsuario}"?\n\nIsso também removerá os pratos e observações personalizados vinculados a ele.`
+    );
+    if (!confirmar) return;
+
+    const { token } = getAuthData();
+    const res = await fetch(`${API_BASE_URL}/api/Auth/clientes/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+
+    if (res.ok) {
+        alert(`Cliente "${nomeUsuario}" removido com sucesso!`);
+        carregarDadosCardapio();
+    } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.erro || "Erro ao excluir cliente.");
     }
 }

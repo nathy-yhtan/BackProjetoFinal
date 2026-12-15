@@ -15,10 +15,12 @@ namespace BackProjetoFinal.Controller
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly AppDbContext _context;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, AppDbContext context)
         {
             _authService = authService;
+            _context = context;
         }
 
         [Authorize(Roles = "Admin")]
@@ -66,6 +68,43 @@ namespace BackProjetoFinal.Controller
                 .ToListAsync();
 
             return Ok(clientes);
+        }
+
+        // DELETE: api/Auth/clientes/{id} (Admin exclui um cliente e seus vínculos)
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("clientes/{id}")]
+        public async Task<IActionResult> ExcluirCliente(int id)
+        {
+            var cliente = await _context.Usuarios
+                .FirstOrDefaultAsync(u => u.Id == id && u.Perfil == "Cliente");
+
+            if (cliente == null)
+            {
+                return NotFound(new { erro = "Cliente não encontrado." });
+            }
+
+            // 1. Remove observações personalizadas do cliente
+            var observacoes = _context.ClienteIngredientes.Where(ci => ci.UsuarioId == id);
+            _context.ClienteIngredientes.RemoveRange(observacoes);
+
+            // 2. Carrega os pratos do cliente com seus ingredientes vinculados e limpa a relação
+            var pratos = await _context.Pratos
+                .Include(p => p.Ingredientes)
+                .Where(p => p.UsuarioId == id)
+                .ToListAsync();
+
+            foreach (var prato in pratos)
+            {
+                prato.Ingredientes?.Clear();
+            }
+
+            _context.Pratos.RemoveRange(pratos);
+
+            // 3. Remove o usuário cliente
+            _context.Usuarios.Remove(cliente);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }
