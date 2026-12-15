@@ -39,6 +39,22 @@ namespace BackProjetoFinal.Controller
         }
 
         [Authorize(Roles = "Admin")]
+        [HttpGet("todas")]
+        public async Task<IActionResult> GetTodasObservacoes()
+        {
+            var lista = await _context.ClienteIngredientes
+                .Select(ci => new
+                {
+                    ci.UsuarioId,
+                    ci.IngredientesId,
+                    ci.ObservacaoQuantidade
+                })
+                .ToListAsync();
+
+            return Ok(lista);
+        }
+
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> DefinirQuantidade([FromBody] ClienteIngredienteDTO dto)
         {

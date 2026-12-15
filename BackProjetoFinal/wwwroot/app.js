@@ -5,6 +5,7 @@ let todosPratos = [];
 let todosGrupos = [];
 let todasRefeicoes = [];
 let pratoEmMontagem = [];
+let todasObservacoesAdmin = [];
 let observacoesDoCliente = []; // Armazena { ingredientesId, observacaoQuantidade }
 let todosClientes = [];
 
@@ -358,6 +359,7 @@ async function salvarObservacaoCliente() {
     if (res.ok) {
         alert("✅ Quantidade/observação salva para o cliente!");
         document.getElementById("input-obs-quantidade").value = "";
+        carregarDadosCardapio(); // Atualiza a memória com a nova observação salva
     } else {
         alert("Erro ao salvar observação.");
     }
@@ -382,9 +384,14 @@ async function carregarDadosCardapio() {
         ];
 
         if (perfil === "Admin") {
-            requisicoes.push(fetch(`${API_BASE_URL}/api/Auth/clientes`, {
-                headers: { "Authorization": `Bearer ${token}` }
-            }));
+            requisicoes.push(
+                fetch(`${API_BASE_URL}/api/Auth/clientes`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                }),
+                fetch(`${API_BASE_URL}/api/ClienteIngrediente/todas`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                })
+            );
         }
 
         const respostas = await Promise.all(requisicoes);
@@ -394,8 +401,9 @@ async function carregarDadosCardapio() {
         todosPratos = respostas[3].ok ? await respostas[3].json() : [];
         observacoesDoCliente = respostas[4].ok ? await respostas[4].json() : [];
 
-        if (perfil === "Admin" && respostas[5]?.ok) {
-            todosClientes = await respostas[5].json();
+        if (perfil === "Admin") {
+            todosClientes = respostas[5]?.ok ? await respostas[5].json() : [];
+            todasObservacoesAdmin = respostas[6]?.ok ? await respostas[6].json() : [];
         }
 
         preencherSelects();
@@ -717,6 +725,22 @@ async function excluirPrato(id) {
     else alert("Erro ao excluir prato.");
 }
 
+function preencherObservacaoExistente() {
+    const usuarioId = parseInt(document.getElementById("select-cliente-obs").value);
+    const ingredientesId = parseInt(document.getElementById("select-ingrediente-obs").value);
+    const inputObs = document.getElementById("input-obs-quantidade");
+
+    if (!usuarioId || !ingredientesId) {
+        inputObs.value = "";
+        return;
+    }
+
+    const encontrada = todasObservacoesAdmin.find(
+        o => o.usuarioId === usuarioId && o.ingredientesId === ingredientesId
+    );
+    inputObs.value = encontrada ? encontrada.observacaoQuantidade : "";
+}
+
 async function excluirObservacaoCliente() {
     const { token } = getAuthData();
     const usuarioId = parseInt(document.getElementById("select-cliente-obs").value);
@@ -725,17 +749,33 @@ async function excluirObservacaoCliente() {
     if (!usuarioId || !ingredientesId) {
         return alert("Selecione o cliente e o ingrediente cuja observação deseja apagar.");
     }
-    if (!confirm("Remover a observação personalizada deste cliente para este alimento?")) return;
+
+    const encontrada = todasObservacoesAdmin.find(
+        o => o.usuarioId === usuarioId && o.ingredientesId === ingredientesId
+    );
+
+    if (!encontrada) {
+        return alert("Nenhuma observação cadastrada para este cliente e ingrediente.");
+    }
+
+    const clienteNome = todosClientes.find(c => c.id === usuarioId)?.nomeUsuario || "Cliente";
+    const ingNome = todosIngredientes.find(i => i.id === ingredientesId)?.nome || "Ingrediente";
+
+    const confirmar = confirm(
+        `Deseja remover a observação de ${clienteNome} para ${ingNome}?\n\nObservação atual: "${encontrada.observacaoQuantidade}"`
+    );
+    if (!confirmar) return;
 
     const res = await fetch(`${API_BASE_URL}/api/ClienteIngrediente/${usuarioId}/${ingredientesId}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
     });
+
     if (res.ok) {
-        alert("Observação removida!");
+        alert(`Observação "${encontrada.observacaoQuantidade}" removida!`);
         document.getElementById("input-obs-quantidade").value = "";
         carregarDadosCardapio();
     } else {
-        alert("Nenhuma observação encontrada para remover.");
+        alert("Erro ao remover observação.");
     }
 }
