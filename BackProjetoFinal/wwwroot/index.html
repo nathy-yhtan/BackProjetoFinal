@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Espaço Nutrição & Bem-Estar</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23198754' viewBox='0 0 16 16'%3E%3Cpath d='M1.475 9C2.702 10.84 4.779 12.871 8 15c3.221-2.129 5.298-4.16 6.525-6H12a.5.5 0 0 1-.464-.314l-1.457-3.642-1.598 5.593a.5.5 0 0 1-.945.049L5.889 6.568l-1.473 2.21A.5.5 0 0 1 4 9z'/%3E%3Cpath d='M.88 8C-2.427 1.68 4.41-2 7.823 1.143q.09.083.176.171a3 3 0 0 1 .176-.17C11.59-2 18.426 1.68 15.12 8h-2.783l-1.874-4.686a.5.5 0 0 0-.945.049L7.921 8.956 6.464 5.314a.5.5 0 0 0-.88-.091L3.732 8z'/%3E%3C/svg%3E">
+    <title>Nutrição & Bem-Estar</title>
     <!-- BOOTSTRAP 5 & ICONS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
@@ -112,13 +113,13 @@
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h1 class="h3 fw-bold mb-0"><i class="bi bi-heart-pulse-fill me-2"></i>Nutrição & Bem-Estar</h1>
-                <small class="opacity-75">Acompanhamento nutricional personalizado e dicas diárias</small>
+                <small class="opacity-75">Acompanhamento nutricional personalizado com Ana Reis</small>
             </div>
 
             <!-- ÁREA DE AUTENTICAÇÃO -->
             <div id="area-deslogado">
                 <button class="btn btn-light btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalLogin">
-                    <i class="bi bi-person-circle me-1"></i> Entrar (Cliente / Admin)
+                    <i class="bi bi-person-circle me-1"></i> Entrar (Cliente/Nutri)
                 </button>
             </div>
 
@@ -137,7 +138,7 @@
             <ul class="nav nav-tabs border-0" id="abasPrincipais" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="tab-instagram-btn" data-bs-toggle="tab" data-bs-target="#aba-instagram" type="button" role="tab">
-                        <i class="bi bi-instagram me-1 text-danger"></i> Feed do Instagram
+                        <i class="bi bi-bookmark me-1 text-danger"></i> Postagens
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -185,9 +186,9 @@
                 </div>
 
                 <!-- GRID DE POSTS -->
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <!--<div class="d-flex justify-content-between align-items-center mb-3">
                     <h4 class="fw-bold mb-0"><i class="bi bi-grid-3x3 me-2 text-success"></i>Postagens</h4>
-                </div>
+                </div>-->
                 <div id="grid-instagram" class="row row-cols-1 row-cols-md-3 g-4 align-items-start">
                     <div class="col-12 text-center py-5">
                         <div class="spinner-border text-success" role="status"></div>
