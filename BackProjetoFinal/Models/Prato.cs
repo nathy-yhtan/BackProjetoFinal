@@ -15,6 +15,7 @@ namespace BackProjetoFinal.Models
         public Refeicao? Refeicao { get; set; }
 
         public ICollection<Ingredientes> Ingredientes { get; set; } = new List<Ingredientes>();
-        //public object PratoIngredientes { get; internal set; }
+
+        public bool CriadoPorAdmin { get; set; } = false;
     }
 }

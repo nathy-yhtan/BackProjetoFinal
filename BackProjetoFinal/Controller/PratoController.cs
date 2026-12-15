@@ -46,6 +46,7 @@ namespace BackProjetoFinal.Controller
                     NomeCliente = p.Usuario != null ? p.Usuario.NomeUsuario : "Geral",
                     p.RefeicaoId,
                     NomeRefeicao = p.Refeicao != null ? p.Refeicao.Nome : "Sem refeição",
+                    p.CriadoPorAdmin,
                     Ingredientes = p.Ingredientes.Select(i => new { i.Id, i.Nome })
                 })
                 .ToListAsync();
@@ -79,6 +80,7 @@ namespace BackProjetoFinal.Controller
                 Nome = dto.Nome.Trim(),
                 UsuarioId = donoDoPratoId,
                 RefeicaoId = dto.RefeicaoId,
+                CriadoPorAdmin = (perfil == "Admin"),
                 Ingredientes = ingredientes
             };
 
@@ -88,15 +90,36 @@ namespace BackProjetoFinal.Controller
             return Ok(new { mensagem = "Prato salvo com sucesso!", id = prato.Id });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarPrato(int id)
         {
-            var prato = await _context.Pratos.FindAsync(id);
-            if (prato == null) return NotFound();
+            var prato = await _context.Pratos
+                .Include(p => p.Ingredientes)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
+            if (prato == null)
+            {
+                return NotFound(new { erro = "Prato não encontrado." });
+            }
+
+            var perfil = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            int.TryParse(userIdStr, out int usuarioLogadoId);
+
+            if (perfil != "Admin")
+            {
+                // Cliente só pode excluir pratos que ele mesmo criou
+                if (prato.UsuarioId != usuarioLogadoId || prato.CriadoPorAdmin)
+                {
+                    return Forbid();
+                }
+            }
+
+            prato.Ingredientes?.Clear();
             _context.Pratos.Remove(prato);
             await _context.SaveChangesAsync();
+
             return NoContent();
         }
     }

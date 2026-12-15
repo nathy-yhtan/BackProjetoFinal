@@ -637,19 +637,14 @@ function renderizarPratosSalvos() {
     const filtroCliente = document.getElementById("filtro-prato-cliente")?.value || "todos";
     const filtroRefeicao = document.getElementById("filtro-prato-refeicao")?.value || "todas";
 
-    // Aplica filtro de Cliente e de Refeição ao mesmo tempo
     const pratosFiltrados = todosPratos.filter(p => {
         const bateCliente = (perfil !== "Admin" || filtroCliente === "todos") || (p.usuarioId == filtroCliente);
         const bateRefeicao = (filtroRefeicao === "todas") || (p.refeicaoId == filtroRefeicao);
         return bateCliente && bateRefeicao;
     });
 
-    if (pratosFiltrados.length === 0) {
-        grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato encontrado para os filtros selecionados.</p></div>`;
-        return;
-    }
-
-    grid.innerHTML = pratosFiltrados.map(p => {
+    // Helper para montar o HTML de cada card de prato
+    const montarCardPrato = (p, podeExcluir) => {
         const tagsIng = (p.ingredientes || [])
             .map(i => `<span class="badge bg-light text-dark border me-1 mb-1">${i.nome}</span>`)
             .join("") || `<small class="text-muted">Sem ingredientes vinculados</small>`;
@@ -660,7 +655,7 @@ function renderizarPratosSalvos() {
 
         const badgeRefeicao = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-clock me-1"></i>${p.nomeRefeicao || "Sem refeição"}</span>`;
 
-        const btnExcluirPrato = perfil === "Admin"
+        const btnExcluirPrato = podeExcluir
             ? `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="excluirPrato(${p.id})" title="Excluir prato"><i class="bi bi-trash"></i></button>`
             : "";
 
@@ -681,7 +676,43 @@ function renderizarPratosSalvos() {
                 </div>
             </div>
         `;
-    }).join("");
+    };
+
+    // VISÃO DO ADMIN: Mantém a grade única com opção de excluir qualquer prato
+    if (perfil === "Admin") {
+        if (pratosFiltrados.length === 0) {
+            grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato encontrado para os filtros selecionados.</p></div>`;
+            return;
+        }
+        grid.innerHTML = pratosFiltrados.map(p => montarCardPrato(p, true)).join("");
+        return;
+    }
+
+    // VISÃO DO CLIENTE: Separa entre Prescritos pela Nutricionista e Criados pelo Cliente
+    const pratosNutri = pratosFiltrados.filter(p => p.criadoPorAdmin);
+    const pratosCliente = pratosFiltrados.filter(p => !p.criadoPorAdmin);
+
+    const htmlNutri = pratosNutri.length > 0
+        ? `<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">${pratosNutri.map(p => montarCardPrato(p, false)).join("")}</div>`
+        : `<p class="text-muted small mb-4">Nenhuma sugestão da nutricionista para esta refeição.</p>`;
+
+    const htmlCliente = pratosCliente.length > 0
+        ? `<div class="row row-cols-1 row-cols-md-3 g-3">${pratosCliente.map(p => montarCardPrato(p, true)).join("")}</div>`
+        : `<p class="text-muted small">Você ainda não montou pratos próprios para esta refeição.</p>`;
+
+    // Ajusta o container externo para bloco único (para comportar as duas subseções)
+    grid.className = "col-12";
+    grid.innerHTML = `
+        <h6 class="fw-bold text-success border-bottom pb-2 mb-3">
+            <i class="bi bi-award me-1"></i> Sugestões da Nutricionista
+        </h6>
+        ${htmlNutri}
+
+        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+            <i class="bi bi-person-check me-1"></i> Meus Pratos Personalizados
+        </h6>
+        ${htmlCliente}
+    `;
 }
 
 // =========================================================
