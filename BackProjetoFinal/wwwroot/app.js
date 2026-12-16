@@ -643,7 +643,6 @@ function renderizarPratosSalvos() {
         return bateCliente && bateRefeicao;
     });
 
-    // Helper para montar o HTML de cada card de prato
     const montarCardPrato = (p, podeExcluir) => {
         const tagsIng = (p.ingredientes || [])
             .map(i => `<span class="badge bg-light text-dark border me-1 mb-1">${i.nome}</span>`)
@@ -678,38 +677,47 @@ function renderizarPratosSalvos() {
         `;
     };
 
-    // VISÃO DO ADMIN: Mantém a grade única com opção de excluir qualquer prato
-    if (perfil === "Admin") {
-        if (pratosFiltrados.length === 0) {
-            grid.innerHTML = `<div class="col-12"><p class="text-muted">Nenhum prato encontrado para os filtros selecionados.</p></div>`;
-            return;
-        }
-        grid.innerHTML = pratosFiltrados.map(p => montarCardPrato(p, true)).join("");
-        return;
-    }
-
-    // VISÃO DO CLIENTE: Separa entre Prescritos pela Nutricionista e Criados pelo Cliente
     const pratosNutri = pratosFiltrados.filter(p => p.criadoPorAdmin);
     const pratosCliente = pratosFiltrados.filter(p => !p.criadoPorAdmin);
 
+    // Define títulos e permissão de exclusão conforme o perfil logado
+    const tituloNutri = perfil === "Admin"
+        ? "Prescritos por Mim (Nutricionista)"
+        : "Sugestões da Nutricionista";
+
+    const tituloCliente = perfil === "Admin"
+        ? "Criados pelos Clientes"
+        : "Meus Pratos Personalizados";
+
+    const vazioNutri = perfil === "Admin"
+        ? "Nenhum prato prescrito por você para os filtros selecionados."
+        : "Nenhuma sugestão da nutricionista para esta refeição.";
+
+    const vazioCliente = perfil === "Admin"
+        ? "Nenhum prato criado pelos clientes para os filtros selecionados."
+        : "Você ainda não montou pratos próprios para esta refeição.";
+
+    // Admin pode excluir qualquer prato; Cliente só pode excluir os seus próprios
+    const podeExcluirNutri = perfil === "Admin";
+    const podeExcluirCliente = true;
+
     const htmlNutri = pratosNutri.length > 0
-        ? `<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">${pratosNutri.map(p => montarCardPrato(p, false)).join("")}</div>`
-        : `<p class="text-muted small mb-4">Nenhuma sugestão da nutricionista para esta refeição.</p>`;
+        ? `<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">${pratosNutri.map(p => montarCardPrato(p, podeExcluirNutri)).join("")}</div>`
+        : `<p class="text-muted small mb-4">${vazioNutri}</p>`;
 
     const htmlCliente = pratosCliente.length > 0
-        ? `<div class="row row-cols-1 row-cols-md-3 g-3">${pratosCliente.map(p => montarCardPrato(p, true)).join("")}</div>`
-        : `<p class="text-muted small">Você ainda não montou pratos próprios para esta refeição.</p>`;
+        ? `<div class="row row-cols-1 row-cols-md-3 g-3">${pratosCliente.map(p => montarCardPrato(p, podeExcluirCliente)).join("")}</div>`
+        : `<p class="text-muted small">${vazioCliente}</p>`;
 
-    // Ajusta o container externo para bloco único (para comportar as duas subseções)
     grid.className = "col-12";
     grid.innerHTML = `
         <h6 class="fw-bold text-success border-bottom pb-2 mb-3">
-            <i class="bi bi-award me-1"></i> Sugestões da Nutricionista
+            <i class="bi bi-award me-1"></i> ${tituloNutri}
         </h6>
         ${htmlNutri}
 
         <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
-            <i class="bi bi-person-check me-1"></i> Meus Pratos Personalizados
+            <i class="bi bi-person-check me-1"></i> ${tituloCliente}
         </h6>
         ${htmlCliente}
     `;
