@@ -9,6 +9,59 @@ let todasObservacoesAdmin = [];
 let observacoesDoCliente = []; // Armazena { ingredientesId, observacaoQuantidade }
 let todosClientes = [];
 
+// =========================================================
+// SISTEMA DE POP-UPS (SUBSTITUI ALERT E CONFIRM NATIVOS)
+// =========================================================
+function mostrarPopup(mensagem, tipo = "info", titulo = "") {
+    // Detecta automaticamente sucesso ou erro caso o tipo não seja informado explicitamente
+    const msgLimpa = String(mensagem).replace(/^✅\s*|^🥗\s*/g, "");
+    if (tipo === "auto") {
+        if (mensagem.includes("✅") || mensagem.includes("🥗") || mensagem.toLowerCase().includes("sucesso")) {
+            tipo = "success";
+        } else if (mensagem.toLowerCase().includes("erro") || mensagem.toLowerCase().includes("inválido") || mensagem.toLowerCase().includes("não foi possível")) {
+            tipo = "error";
+        } else {
+            tipo = "warning";
+        }
+    }
+
+    const titulosPadrao = {
+        success: "Sucesso!",
+        error: "Ops! Algo deu errado",
+        warning: "Atenção",
+        info: "Aviso"
+    };
+
+    return Swal.fire({
+        icon: tipo,
+        title: titulo || titulosPadrao[tipo] || "Aviso",
+        text: msgLimpa,
+        confirmButtonText: "OK",
+        confirmButtonColor: "#2d6a4f", // Verde escuro padrão do sistema
+        customClass: {
+            popup: "rounded-4 shadow"
+        }
+    });
+}
+
+async function confirmarAcao(mensagem, titulo = "Tem certeza?") {
+    const resultado = await Swal.fire({
+        icon: "question",
+        title: titulo,
+        text: mensagem,
+        showCancelButton: true,
+        confirmButtonText: "Sim, confirmar",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#dc3545",
+        cancelButtonColor: "#6c757d",
+        reverseButtons: true,
+        customClass: {
+            popup: "rounded-4 shadow"
+        }
+    });
+    return resultado.isConfirmed;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     atualizarInterfacePorPerfil();
     carregarFeedInstagram();
@@ -78,7 +131,7 @@ async function fazerLogin() {
     const senha = document.getElementById("login-senha").value.trim();
 
     if (!nomeUsuario || !senha) {
-        alert("Preencha usuário e senha.");
+        mostrarPopup("Preencha usuário e senha.");
         return;
     }
 
@@ -102,7 +155,7 @@ async function fazerLogin() {
         atualizarInterfacePorPerfil();
         carregarFeedInstagram();
     } catch (err) {
-        alert(`Erro: ${err.message}`);
+        mostrarPopup(`Erro: ${err.message}`);
     }
 }
 
@@ -202,7 +255,7 @@ async function publicarPostInstagram() {
     const linkInstagram = document.getElementById("insta-link").value.trim();
 
     if (!imagemUrl && !legenda && !linkInstagram) {
-        alert("Preencha ao menos um campo (Link do Instagram, URL da imagem ou Legenda)!");
+        mostrarPopup("Preencha ao menos um campo (Link do Instagram, URL da imagem ou Legenda)!");
         return;
     }
 
@@ -228,12 +281,12 @@ async function publicarPostInstagram() {
         document.getElementById("insta-link").value = "";
         carregarFeedInstagram();
     } catch (err) {
-        alert(err.message);
+        mostrarPopup(err.message);
     }
 }
 
 async function excluirPostInstagram(id) {
-    if (!confirm("Remover esta publicação?")) return;
+    if (!(await confirmarAcao("Deseja remover esta publicação do feed?", "Remover publicação?"))) return;
     const { token } = getAuthData();
 
     await fetch(`${API_BASE_URL}/api/Instagram/${id}`, {
@@ -251,7 +304,7 @@ async function registrarCliente() {
     const nomeUsuario = document.getElementById("novo-cliente-user").value.trim();
     const senha = document.getElementById("novo-cliente-senha").value.trim();
 
-    if (!nomeUsuario || !senha) return alert("Informe usuário e senha do cliente.");
+    if (!nomeUsuario || !senha) return mostrarPopup("Informe usuário e senha do cliente.");
 
     try {
         const res = await fetch(`${API_BASE_URL}/api/Auth/registrar`, {
@@ -266,12 +319,12 @@ async function registrarCliente() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.erro || "Erro ao registrar cliente.");
 
-        alert(`✅ Cliente "${nomeUsuario}" registrado com sucesso!`);
+        mostrarPopup(`✅ Cliente "${nomeUsuario}" registrado com sucesso!`);
         document.getElementById("novo-cliente-user").value = "";
         document.getElementById("novo-cliente-senha").value = "";
         carregarDadosCardapio(); // Atualiza o select de clientes automaticamente
     } catch (err) {
-        alert(err.message);
+        mostrarPopup(err.message);
     }
 }
 
@@ -290,7 +343,7 @@ async function cadastrarGrupo() {
         document.getElementById("novo-grupo-nome").value = "";
         carregarDadosCardapio();
     } else {
-        alert("Erro ao cadastrar grupo.");
+        mostrarPopup("Erro ao cadastrar grupo.");
     }
 }
 
@@ -309,7 +362,7 @@ async function cadastrarRefeicao() {
         document.getElementById("nova-refeicao-nome").value = "";
         carregarDadosCardapio();
     } else {
-        alert("Erro ao cadastrar refeição.");
+        mostrarPopup("Erro ao cadastrar refeição.");
     }
 }
 
@@ -320,7 +373,7 @@ async function cadastrarIngrediente() {
     const refeicaoId = parseInt(document.getElementById("select-refeicao-ing").value);
 
     if (!nome || !grupoId || !refeicaoId) {
-        return alert("Preencha nome, grupo e refeição do ingrediente.");
+        return mostrarPopup("Preencha nome, grupo e refeição do ingrediente.");
     }
 
     const res = await fetch(`${API_BASE_URL}/api/Ingredientes`, {
@@ -333,7 +386,7 @@ async function cadastrarIngrediente() {
         document.getElementById("novo-ing-nome").value = "";
         carregarDadosCardapio();
     } else {
-        alert("Erro ao cadastrar ingrediente.");
+        mostrarPopup("Erro ao cadastrar ingrediente.");
     }
 }
 
@@ -344,7 +397,7 @@ async function salvarObservacaoCliente() {
     const observacaoQuantidade = document.getElementById("input-obs-quantidade").value.trim();
 
     if (!usuarioId || !ingredientesId || !observacaoQuantidade) {
-        return alert("Selecione o cliente, o ingrediente e informe a quantidade/observação.");
+        return mostrarPopup("Selecione o cliente, o ingrediente e informe a quantidade/observação.");
     }
 
     const res = await fetch(`${API_BASE_URL}/api/ClienteIngrediente`, {
@@ -357,11 +410,11 @@ async function salvarObservacaoCliente() {
     });
 
     if (res.ok) {
-        alert("✅ Quantidade/observação salva para o cliente!");
+        mostrarPopup("✅ Quantidade/observação salva para o cliente!");
         document.getElementById("input-obs-quantidade").value = "";
         carregarDadosCardapio(); // Atualiza a memória com a nova observação salva
     } else {
-        alert("Erro ao salvar observação.");
+        mostrarPopup("Erro ao salvar observação.");
     }
 }
 
@@ -591,20 +644,20 @@ async function salvarPratoMontado() {
         : null;
 
     if (perfil === "Admin" && !usuarioId) {
-        return alert("Selecione o cliente para quem este prato está sendo criado.");
+        return mostrarPopup("Selecione o cliente para quem este prato está sendo criado.");
     }
     if (!refeicaoId) {
-        return alert("Selecione a refeição deste prato.");
+        return mostrarPopup("Selecione a refeição deste prato.");
     }
     if (!nome) {
-        return alert("Dê um nome para o prato (ex: Segunda-feira - Opção 1).");
+        return mostrarPopup("Dê um nome para o prato (ex: Segunda-feira - Opção 1).");
     }
 
     const ingredientesIncompativeis = pratoEmMontagem.filter(i => i.refeicaoId !== refeicaoId);
     if (ingredientesIncompativeis.length > 0) {
         const refNome = todasRefeicoes.find(r => r.id === refeicaoId)?.nome || "selecionada";
         const nomesErrados = ingredientesIncompativeis.map(i => i.nome).join(", ");
-        return alert(
+        return mostrarPopup(
             `Os seguintes ingredientes não pertencem à refeição "${refNome}": ${nomesErrados}.\n\nRemova-os ou selecione a refeição correspondente.`
         );
     }
@@ -629,13 +682,13 @@ async function salvarPratoMontado() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.erro || `Erro ao salvar prato (HTTP ${res.status}).`);
 
-        alert("🥗 Prato salvo no cardápio com sucesso!");
+        mostrarPopup("🥗 Prato salvo no cardápio com sucesso!");
         document.getElementById("nome-prato-montado").value = "";
         pratoEmMontagem = [];
         renderizarPratoAtual();
         carregarDadosCardapio();
     } catch (err) {
-        alert(err.message);
+        mostrarPopup(err.message);
     }
 }
 
@@ -736,30 +789,30 @@ function renderizarPratosSalvos() {
 // FUNÇÕES DE EXCLUSÃO (ADMIN)
 // =========================================================
 async function excluirGrupo(id) {
-    if (!confirm("Deseja excluir este grupo alimentar?")) return;
+    if (!(await confirmarAcao("Deseja excluir este grupo alimentar?", "Excluir grupo?"))) return;
     const { token } = getAuthData();
     const res = await fetch(`${API_BASE_URL}/api/Grupo/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (res.ok) carregarDadosCardapio();
-    else alert("Não foi possível excluir (verifique se há ingredientes usando este grupo).");
+    else mostrarPopup("Não foi possível excluir (verifique se há ingredientes usando este grupo).");
 }
 
 async function excluirRefeicao(id) {
-    if (!confirm("Deseja excluir esta refeição?")) return;
+    if (!(await confirmarAcao("Deseja excluir esta refeição?", "Excluir refeição?"))) return;
     const { token } = getAuthData();
     const res = await fetch(`${API_BASE_URL}/api/Refeicao/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (res.ok) carregarDadosCardapio();
-    else alert("Não foi possível excluir (verifique se há ingredientes ou pratos usando esta refeição).");
+    else mostrarPopup("Não foi possível excluir (verifique se há ingredientes ou pratos usando esta refeição).");
 }
 
 async function excluirIngrediente(event, id) {
     event.stopPropagation(); // Evita selecionar o ingrediente ao clicar na lixeira
-    if (!confirm("Deseja excluir este ingrediente permanentemente?")) return;
+    if (!(await confirmarAcao("Deseja excluir este ingrediente permanentemente?", "Excluir ingrediente?"))) return;
     const { token } = getAuthData();
     const res = await fetch(`${API_BASE_URL}/api/Ingredientes/${id}`, {
         method: "DELETE",
@@ -770,19 +823,19 @@ async function excluirIngrediente(event, id) {
         renderizarPratoAtual();
         carregarDadosCardapio();
     } else {
-        alert("Erro ao excluir ingrediente.");
+        mostrarPopup("Erro ao excluir ingrediente.");
     }
 }
 
 async function excluirPrato(id) {
-    if (!confirm("Deseja excluir este prato do cardápio?")) return;
+    if (!(await confirmarAcao("Deseja excluir este prato do cardápio?", "Excluir prato?"))) return;
     const { token } = getAuthData();
     const res = await fetch(`${API_BASE_URL}/api/Prato/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
     });
     if (res.ok) carregarDadosCardapio();
-    else alert("Erro ao excluir prato.");
+    else mostrarPopup("Erro ao excluir prato.");
 }
 
 function preencherObservacaoExistente() {
@@ -807,7 +860,7 @@ async function excluirObservacaoCliente() {
     const ingredientesId = parseInt(document.getElementById("select-ingrediente-obs").value);
 
     if (!usuarioId || !ingredientesId) {
-        return alert("Selecione o cliente e o ingrediente cuja observação deseja apagar.");
+        return mostrarPopup("Selecione o cliente e o ingrediente cuja observação deseja apagar.");
     }
 
     const encontrada = todasObservacoesAdmin.find(
@@ -815,14 +868,15 @@ async function excluirObservacaoCliente() {
     );
 
     if (!encontrada) {
-        return alert("Nenhuma observação cadastrada para este cliente e ingrediente.");
+        return mostrarPopup("Nenhuma observação cadastrada para este cliente e ingrediente.");
     }
 
     const clienteNome = todosClientes.find(c => c.id === usuarioId)?.nomeUsuario || "Cliente";
     const ingNome = todosIngredientes.find(i => i.id === ingredientesId)?.nome || "Ingrediente";
 
-    const confirmar = confirm(
-        `Deseja remover a observação de ${clienteNome} para ${ingNome}?\n\nObservação atual: "${encontrada.observacaoQuantidade}"`
+    const confirmar = await confirmarAcao(
+        `Remover a observação de ${clienteNome} para ${ingNome} ("${encontrada.observacaoQuantidade}")?`,
+        "Remover observação?"
     );
     if (!confirmar) return;
 
@@ -832,19 +886,20 @@ async function excluirObservacaoCliente() {
     });
 
     if (res.ok) {
-        alert(`Observação "${encontrada.observacaoQuantidade}" removida!`);
+        mostrarPopup(`Observação "${encontrada.observacaoQuantidade}" removida!`);
         document.getElementById("input-obs-quantidade").value = "";
         carregarDadosCardapio();
     } else {
-        alert("Erro ao remover observação.");
+        mostrarPopup("Erro ao remover observação.");
     }
 }
 
 async function excluirCliente(id, nomeUsuario) {
-    const confirmar = confirm(
-        `Tem certeza que deseja excluir o cliente "${nomeUsuario}"?\n\nIsso também removerá os pratos e observações personalizados vinculados a ele.`
+    const confirmado = await confirmarAcao(
+        `Isso também removerá os pratos e observações personalizadas vinculados a "${nomeUsuario}".`,
+        `Excluir o cliente "${nomeUsuario}"?`
     );
-    if (!confirmar) return;
+    if (!confirmado) return;
 
     const { token } = getAuthData();
     const res = await fetch(`${API_BASE_URL}/api/Auth/clientes/${id}`, {
@@ -853,10 +908,10 @@ async function excluirCliente(id, nomeUsuario) {
     });
 
     if (res.ok) {
-        alert(`Cliente "${nomeUsuario}" removido com sucesso!`);
+        mostrarPopup(`Cliente "${nomeUsuario}" removido com sucesso!`, "success");
         carregarDadosCardapio();
     } else {
         const data = await res.json().catch(() => ({}));
-        alert(data.erro || "Erro ao excluir cliente.");
+        mostrarPopup(data.erro || "Erro ao excluir cliente.", "error");
     }
 }
