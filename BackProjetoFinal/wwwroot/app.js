@@ -617,8 +617,8 @@ async function salvarPratoMontado() {
             body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.erro || "Erro ao salvar prato.");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.erro || `Erro ao salvar prato (HTTP ${res.status}).`);
 
         alert("🥗 Prato salvo no cardápio com sucesso!");
         document.getElementById("nome-prato-montado").value = "";
