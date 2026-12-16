@@ -124,6 +124,25 @@ function atualizarInterfacePorPerfil() {
         conteudoLogado.classList.add("d-none");
         painelAdminGestao.classList.add("d-none");
     }
+
+    const navMiniAbas = document.getElementById("nav-admin-mini-abas");
+    const secaoPratos = document.getElementById("secao-nutri-pratos");
+
+    if (perfil === "Admin") {
+        painelInstaAdmin.classList.remove("d-none");
+        painelAdminGestao.classList.remove("d-none");
+        navMiniAbas?.classList.remove("d-none");
+        document.getElementById("campo-cliente-prato")?.classList.remove("d-none");
+        document.getElementById("filtro-prato-cliente")?.classList.remove("d-none");
+        alternarMiniAbaNutri("clientes"); // Abre na 1ª mini-aba por padrão ao logar como Admin
+    } else {
+        painelInstaAdmin.classList.add("d-none");
+        painelAdminGestao.classList.add("d-none");
+        navMiniAbas?.classList.add("d-none");
+        secaoPratos?.classList.remove("d-none"); // Cliente sempre vê o montador de pratos e cardápios
+        document.getElementById("campo-cliente-prato")?.classList.add("d-none");
+        document.getElementById("filtro-prato-cliente")?.classList.add("d-none");
+    }
 }
 
 async function fazerLogin() {
@@ -914,4 +933,28 @@ async function excluirCliente(id, nomeUsuario) {
         const data = await res.json().catch(() => ({}));
         mostrarPopup(data.erro || "Erro ao excluir cliente.", "error");
     }
+}
+
+function alternarMiniAbaNutri(aba) {
+    const secoes = {
+        clientes: document.getElementById("secao-nutri-clientes"),
+        estrutura: document.getElementById("secao-nutri-estrutura"),
+        pratos: document.getElementById("secao-nutri-pratos")
+    };
+
+    const botoes = {
+        clientes: document.getElementById("pill-clientes-tab"),
+        estrutura: document.getElementById("pill-estrutura-tab"),
+        pratos: document.getElementById("pill-pratos-tab")
+    };
+
+    Object.keys(secoes).forEach(chave => {
+        if (chave === aba) {
+            secoes[chave]?.classList.remove("d-none");
+            botoes[chave]?.classList.add("active");
+        } else {
+            secoes[chave]?.classList.add("d-none");
+            botoes[chave]?.classList.remove("active");
+        }
+    });
 }

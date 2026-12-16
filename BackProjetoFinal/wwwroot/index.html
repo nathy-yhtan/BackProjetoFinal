@@ -72,7 +72,7 @@
                 color: #FFFFFF;
             }
 
-        /* Estilo das Abas */
+        /* Estilo das Abas Principais */
         .nav-tabs .nav-link {
             color: var(--cor-escura);
             font-weight: 600;
@@ -85,6 +85,17 @@
                 color: var(--cor-primaria);
                 background-color: transparent;
                 border-bottom: 3px solid var(--cor-primaria);
+            }
+
+        /* Estilo das 3 Mini-Abas da Nutricionista */
+        #pills-tab-nutri .nav-link {
+            color: var(--cor-primaria);
+            border-radius: 10px;
+        }
+
+            #pills-tab-nutri .nav-link.active {
+                background-color: var(--cor-primaria);
+                color: #FFFFFF;
             }
 
         .insta-img {
@@ -193,9 +204,6 @@
                 </div>
 
                 <!-- GRID DE POSTS -->
-                <!--<div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="fw-bold mb-0"><i class="bi bi-grid-3x3 me-2 text-success"></i>Postagens</h4>
-                </div>-->
                 <div id="grid-instagram" class="row row-cols-1 row-cols-md-3 g-4 align-items-start">
                     <div class="col-12 text-center py-5">
                         <div class="spinner-border text-success" role="status"></div>
@@ -221,223 +229,187 @@
                 <!-- CONTEÚDO LOGADO -->
                 <div id="conteudo-logado-cardapio" class="d-none">
 
-                    <!-- SEÇÃO EXCLUSIVA ADMIN: CADASTRAR CLIENTES E ALIMENTOS -->
-                    <div id="painel-admin-gestao" class="d-none mb-5">
-                        <div class="alert alert-success d-flex align-items-center mb-4">
-                            <i class="bi bi-shield-lock-fill fs-4 me-3"></i>
-                            <div>
-                                <strong>Painel Administrativo da Nutricionista:</strong> Aqui você registra novos pacientes/clientes, cadastra os alimentos base e define as porções individuais.
+                    <!-- NAVEGAÇÃO EM 3 MINI-ABAS (VISÍVEL APENAS PARA A NUTRICIONISTA / ADMIN) -->
+                    <div id="nav-admin-mini-abas" class="d-none mb-4">
+                        <ul class="nav nav-pills bg-white p-2 rounded-4 shadow-sm border gap-2" id="pills-tab-nutri" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-semibold" id="pill-clientes-tab" type="button" onclick="alternarMiniAbaNutri('clientes')">
+                                    <i class="bi bi-people me-1"></i> 1. Clientes & Porções
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-semibold" id="pill-estrutura-tab" type="button" onclick="alternarMiniAbaNutri('estrutura')">
+                                    <i class="bi bi-tags me-1"></i> 2. Grupos, Refeições & Ingredientes
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-semibold" id="pill-pratos-tab" type="button" onclick="alternarMiniAbaNutri('pratos')">
+                                    <i class="bi bi-egg-fried me-1"></i> 3. Montar Pratos & Cardápios
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- PAINEL GESTÃO ADMIN (DIVIDIDO ENTRE MINI-ABA 1 E MINI-ABA 2) -->
+                    <div id="painel-admin-gestao" class="d-none">
+
+                        <!-- MINI-ABA 1: CLIENTES & QUANTIDADES/OBSERVAÇÕES -->
+                        <div id="secao-nutri-clientes" class="mb-4">
+                            <div class="row g-3">
+                                <!-- Card Registrar Novo Cliente -->
+                                <div class="col-md-5">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-person-plus me-1"></i>Registrar Novo Cliente</h6>
+                                        <div class="mb-2">
+                                            <input type="text" id="novo-cliente-user" class="form-control form-control-sm" placeholder="Usuário do cliente (ex: MariaSilva)">
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="password" id="novo-cliente-senha" class="form-control form-control-sm" placeholder="Senha inicial">
+                                        </div>
+                                        <button class="btn btn-sm btn-nutri w-100 mb-3" onclick="registrarCliente()">+ Cadastrar Cliente</button>
+
+                                        <small class="text-muted fw-semibold d-block mb-1">Clientes Cadastrados:</small>
+                                        <div id="lista-clientes-admin" class="d-flex flex-wrap gap-1"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Card Quantidade / Observação por Cliente -->
+                                <div class="col-md-7">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-rulers me-1"></i>Definir Porção / Observação por Cliente</h6>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-md-6">
+                                                <select id="select-cliente-obs" class="form-select form-select-sm" onchange="preencherObservacaoExistente()">
+                                                    <option value="">Selecione o cliente...</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <select id="select-ingrediente-obs" class="form-select form-select-sm" onchange="preencherObservacaoExistente()">
+                                                    <option value="">Selecione o ingrediente...</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <input type="text" id="input-obs-quantidade" class="form-control form-control-sm" placeholder="Ex: 100g grelhado | 2 colheres de sopa">
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-sm btn-nutri flex-grow-1" onclick="salvarObservacaoCliente()">
+                                                <i class="bi bi-check-lg me-1"></i>Salvar Porção / Observação
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="excluirObservacaoCliente()" title="Apagar observação existente">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- BLOCO 1: REGISTRAR NOVO CLIENTE (CENTRALIZADO) -->
-                        <div class="row justify-content-center mb-5">
-                            <div class="col-lg-6">
-                                <div class="card card-custom">
-                                    <div class="card-header card-header-nutri fw-bold text-center">
-                                        <i class="bi bi-person-plus-fill me-1"></i> Registrar Novo Cliente
+                        <!-- MINI-ABA 2: GRUPOS, REFEIÇÕES E INGREDIENTES -->
+                        <div id="secao-nutri-estrutura" class="d-none mb-4">
+                            <div class="row g-3">
+                                <!-- Cadastrar Grupo -->
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-folder-plus me-1"></i>Cadastrar Grupo</h6>
+                                        <input type="text" id="novo-grupo-nome" class="form-control form-control-sm mb-2" placeholder="Ex: Proteínas, Frutas...">
+                                        <button class="btn btn-sm btn-nutri w-100 mb-3" onclick="cadastrarGrupo()">+ Salvar Grupo</button>
+                                        <div id="lista-grupos-admin" class="d-flex flex-wrap gap-1"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Cadastrar Refeição -->
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-clock-history me-1"></i>Cadastrar Refeição</h6>
+                                        <input type="text" id="nova-refeicao-nome" class="form-control form-control-sm mb-2" placeholder="Ex: Café da manhã, Ceia...">
+                                        <button class="btn btn-sm btn-nutri w-100 mb-3" onclick="cadastrarRefeicao()">+ Salvar Refeição</button>
+                                        <div id="lista-refeicoes-admin" class="d-flex flex-wrap gap-1"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Cadastrar Ingrediente -->
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-plus-circle me-1"></i>Cadastrar Ingrediente</h6>
+                                        <input type="text" id="novo-ing-nome" class="form-control form-control-sm mb-2" placeholder="Nome do alimento (ex: Ovo cozido)">
+                                        <select id="select-grupo-ing" class="form-select form-select-sm mb-2">
+                                            <option value="">Grupo...</option>
+                                        </select>
+                                        <select id="select-refeicao-ing" class="form-select form-select-sm mb-2">
+                                            <option value="">Refeição...</option>
+                                        </select>
+                                        <button class="btn btn-sm btn-nutri w-100" onclick="cadastrarIngrediente()">+ Salvar Ingrediente</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- MINI-ABA 3 (ADMIN) E VISÃO PADRÃO DO CLIENTE: MONTADOR DE PRATOS + PRATOS SALVOS -->
+                    <div id="secao-nutri-pratos">
+                        <div class="row g-4 mb-5">
+                            <!-- COLUNA ESQUERDA: LISTA DE INGREDIENTES -->
+                            <div class="col-lg-7">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    <h4 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-success"></i>Monte seu Prato / Refeição</h4>
+                                    <select id="filtro-refeicao" class="form-select form-select-sm w-auto" onchange="renderizarIngredientes()">
+                                        <option value="todas">Todas as Refeições</option>
+                                    </select>
+                                </div>
+
+                                <div id="lista-ingredientes-disponiveis" class="row row-cols-1 row-cols-md-2 g-2"></div>
+                            </div>
+
+                            <!-- COLUNA DIREITA: PRATO EM MONTAGEM -->
+                            <div class="col-lg-5">
+                                <div class="card card-custom sticky-top" style="top: 1rem;">
+                                    <div class="card-header card-header-nutri d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold"><i class="bi bi-clipboard2-check me-1"></i> Meu Prato Personalizado</span>
+                                        <span id="badge-qtd-ing" class="badge bg-warning text-dark">0 item(ns)</span>
                                     </div>
                                     <div class="card-body">
-                                        <div class="row g-2 align-items-end">
-                                            <div class="col-md-5">
-                                                <label class="form-label small fw-bold">Usuário do Paciente</label>
-                                                <input type="text" id="novo-cliente-user" class="form-control form-control-sm" placeholder="Ex: maria.silva">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label small fw-bold">Senha Inicial</label>
-                                                <input type="password" id="novo-cliente-senha" class="form-control form-control-sm" placeholder="******">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <button class="btn btn-terracota btn-sm w-100" onclick="registrarCliente()">
-                                                    <i class="bi bi-check2-circle me-1"></i> Cadastrar
-                                                </button>
-                                            </div>
+                                        <!-- Campo de Cliente (Visível apenas para Admin) -->
+                                        <div id="campo-cliente-prato" class="mb-2 d-none">
+                                            <label class="form-label small fw-bold">Cliente / Paciente *</label>
+                                            <select id="select-cliente-prato" class="form-select form-select-sm">
+                                                <option value="">Selecione o cliente...</option>
+                                            </select>
                                         </div>
-                                        <div id="lista-clientes-admin" class="d-flex flex-wrap gap-1 mt-3 pt-2 border-top"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- BLOCO 2: GRUPO, REFEIÇÃO E INGREDIENTE EM 3 CARDS SEPARADOS -->
-                        <div class="row g-4 mb-5">
-                            <!-- CARD 1: CADASTRAR GRUPO ALIMENTAR -->
-                            <div class="col-lg-4">
-                                <div class="card card-custom h-100">
-                                    <div class="card-header card-header-nutri fw-bold">
-                                        <i class="bi bi-tags-fill me-1"></i> Cadastrar Grupo
-                                    </div>
-                                    <div class="card-body d-flex flex-column justify-content-between">
-                                        <div>
-                                            <label class="form-label small fw-bold">Nome do Grupo Alimentar</label>
-                                            <input type="text" id="novo-grupo-nome" class="form-control form-control-sm" placeholder="Ex: Proteínas, Carboidratos...">
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-bold">Refeição *</label>
+                                            <select id="select-refeicao-prato" class="form-select form-select-sm">
+                                                <option value="">Selecione a refeição...</option>
+                                            </select>
                                         </div>
-                                        <button class="btn btn-nutri btn-sm w-100 mt-3" onclick="cadastrarGrupo()">
-                                            <i class="bi bi-plus-lg me-1"></i> Salvar Grupo
-                                        </button>
-                                        <div id="lista-grupos-admin" class="d-flex flex-wrap gap-1 mt-3 pt-2 border-top"></div>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <!-- CARD 2: CADASTRAR REFEIÇÃO -->
-                            <div class="col-lg-4">
-                                <div class="card card-custom h-100">
-                                    <div class="card-header card-header-nutri fw-bold">
-                                        <i class="bi bi-clock-fill me-1"></i> Cadastrar Refeição
-                                    </div>
-                                    <div class="card-body d-flex flex-column justify-content-between">
-                                        <div>
-                                            <label class="form-label small fw-bold">Nome da Refeição</label>
-                                            <input type="text" id="nova-refeicao-nome" class="form-control form-control-sm" placeholder="Ex: Café da Manhã, Almoço...">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Nome / Dia do Prato *</label>
+                                            <input type="text" id="nome-prato-montado" class="form-control form-control-sm" placeholder="Ex: Segunda-feira - Opção 1">
                                         </div>
-                                        <button class="btn btn-nutri btn-sm w-100 mt-3" onclick="cadastrarRefeicao()">
-                                            <i class="bi bi-plus-lg me-1"></i> Salvar Refeição
-                                        </button>
-                                        <div id="lista-refeicoes-admin" class="d-flex flex-wrap gap-1 mt-3 pt-2 border-top"></div>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <!-- CARD 3: CADASTRAR INGREDIENTE PADRÃO -->
-                            <div class="col-lg-4">
-                                <div class="card card-custom h-100">
-                                    <div class="card-header card-header-nutri fw-bold">
-                                        <i class="bi bi-basket-fill me-1"></i> Cadastrar Ingrediente Padrão
-                                    </div>
-                                    <div class="card-body d-flex flex-column justify-content-between">
-                                        <div>
-                                            <div class="mb-2">
-                                                <label class="form-label small fw-bold">Nome do Alimento</label>
-                                                <input type="text" id="novo-ing-nome" class="form-control form-control-sm" placeholder="Ex: Peito de Frango">
-                                            </div>
-                                            <div class="row g-2">
-                                                <div class="col-6">
-                                                    <select id="select-grupo-ing" class="form-select form-select-sm">
-                                                        <option value="">Grupo...</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-6">
-                                                    <select id="select-refeicao-ing" class="form-select form-select-sm">
-                                                        <option value="">Refeição...</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button class="btn btn-nutri btn-sm w-100 mt-3" onclick="cadastrarIngrediente()">
-                                            <i class="bi bi-plus-lg me-1"></i> Adicionar Ingrediente
+                                        <label class="form-label small fw-bold">Ingredientes Selecionados:</label>
+                                        <ul id="lista-prato-atual" class="list-group list-group-flush mb-3 border rounded">
+                                            <li class="list-group-item text-muted text-center small py-3">Clique nos alimentos ao lado para montar seu prato.</li>
+                                        </ul>
+
+                                        <button id="btn-salvar-prato" class="btn btn-nutri w-100" onclick="salvarPratoMontado()" disabled>
+                                            <i class="bi bi-save me-1"></i> Salvar no Cardápio
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- BLOCO 3: DEFINIR QUANTIDADE / OBSERVAÇÃO POR CLIENTE -->
-                        <div class="card card-custom mt-4 mb-5">
-                            <div class="card-header card-header-nutri fw-bold">
-                                <i class="bi bi-person-lines-fill me-1"></i> Definir Quantidade / Observação por Cliente
-                            </div>
-                            <div class="card-body py-3">
-                                <div class="row g-3 align-items-end">
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold">Cliente</label>
-                                        <select id="select-cliente-obs" class="form-select form-select-sm" onchange="preencherObservacaoExistente()">
-                                            <option value="">Selecione o cliente...</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold">Ingrediente Padrão</label>
-                                        <select id="select-ingrediente-obs" class="form-select form-select-sm" onchange="preencherObservacaoExistente()">
-                                            <option value="">Selecione o ingrediente...</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small fw-bold">Quantidade / Observação</label>
-                                        <input type="text" id="input-obs-quantidade" class="form-control form-control-sm" placeholder="Ex: 150g grelhado ou 2 colheres de sopa">
-                                    </div>
-                                    <div class="col-md-2 d-flex gap-1">
-                                        <button class="btn btn-terracota btn-sm w-100" onclick="salvarObservacaoCliente()" title="Salvar">
-                                            <i class="bi bi-check-lg"></i> Salvar
-                                        </button>
-                                        <button class="btn btn-outline-danger btn-sm" onclick="excluirObservacaoCliente()" title="Remover observação deste cliente">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <hr class="my-5 border-2">
-                    </div>
-
-                    <!-- SEÇÃO COMPARTILHADA (ADMIN E CLIENTE): MONTADOR INTERATIVO DE CARDÁPIO -->
-                    <div class="row g-4">
-                        <!-- COLUNA ESQUERDA: SELEÇÃO DE INGREDIENTES -->
-                        <div class="col-lg-7">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                                <h4 class="fw-bold mb-0"><i class="bi bi-ui-checks me-2 text-success"></i>Monte seu Prato / Refeição</h4>
-                                <select id="filtro-refeicao" class="form-select form-select-sm w-auto" onchange="renderizarIngredientes()">
-                                    <option value="todas">Todas as Refeições</option>
-                                </select>
-                            </div>
-
-                            <div id="lista-ingredientes-disponiveis" class="row row-cols-1 row-cols-md-2 g-2">
-                                <!-- Ingredientes carregados via JS -->
-                            </div>
-                        </div>
-
-                        <!-- COLUNA DIREITA: PRATO EM MONTAGEM -->
-                        <div class="col-lg-5">
-                            <div class="card card-custom sticky-top" style="top: 20px;">
-                                <div class="card-header card-header-nutri fw-bold d-flex justify-content-between align-items-center">
-                                    <span><i class="bi bi-journal-check me-2"></i>Meu Prato Personalizado</span>
-                                    <span id="badge-qtd-ing" class="badge bg-warning text-dark">0 itens</span>
-                                </div>
-                                <div class="card-body">
-                                    <!-- SELETOR DE CLIENTE (EXCLUSIVO ADMIN) -->
-                                    <div id="campo-cliente-prato" class="mb-2 d-none">
-                                        <label class="form-label small fw-bold">Cliente / Paciente *</label>
-                                        <select id="select-cliente-prato" class="form-select form-select-sm">
-                                            <option value="">Selecione o cliente...</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- SELETOR DE REFEIÇÃO DO PRATO -->
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-bold">Refeição *</label>
-                                        <select id="select-refeicao-prato" class="form-select form-select-sm">
-                                            <option value="">Selecione a refeição...</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label class="form-label small fw-bold">Nome / Dia do Prato *</label>
-                                        <input type="text" id="nome-prato-montado" class="form-control form-control-sm" placeholder="Ex: Segunda-feira - Opção 1">
-                                    </div>
-
-                                    <label class="form-label small fw-bold">Ingredientes Selecionados:</label>
-                                    <ul id="lista-prato-atual" class="list-group list-group-flush mb-3" style="max-height: 220px; overflow-y: auto;">
-                                        <li class="list-group-item text-muted text-center small py-3">Clique nos alimentos ao lado para montar seu prato.</li>
-                                    </ul>
-
-                                    <button id="btn-salvar-prato" class="btn btn-nutri w-100 py-2" onclick="salvarPratoMontado()" disabled>
-                                        <i class="bi bi-save me-1"></i> Salvar no Cardápio
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- LISTA DE PRATOS JÁ MONTADOS COM FILTRO DUPLO (CLIENTE + REFEIÇÃO) -->
-                    <div class="mt-5">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <!-- SEÇÃO INFERIOR: CARDÁPIOS / PRATOS SALVOS -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <h4 class="fw-bold mb-0"><i class="bi bi-card-list me-2 text-success"></i>Cardápios / Pratos Salvos</h4>
-
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="d-flex gap-2">
                                 <select id="filtro-prato-cliente" class="form-select form-select-sm w-auto d-none" onchange="renderizarPratosSalvos()">
                                     <option value="todos">Todos os Clientes</option>
                                 </select>
-
                                 <select id="filtro-prato-refeicao" class="form-select form-select-sm w-auto" onchange="renderizarPratosSalvos()">
                                     <option value="todas">Todas as Refeições</option>
                                 </select>
