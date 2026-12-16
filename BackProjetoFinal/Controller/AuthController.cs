@@ -2,7 +2,6 @@
 using BackProjetoFinal.DTOs;
 using BackProjetoFinal.Service;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
@@ -30,7 +29,7 @@ namespace BackProjetoFinal.Controller
             try
             {
                 await _authService.Registrar(dto);
-                return Ok(new { mensagem = "Usuário cadastrado com sucesso." });
+                return Ok(new { mensagem = "Usuário registrado com sucesso!" });
             }
             catch (Exception ex)
             {
@@ -38,6 +37,7 @@ namespace BackProjetoFinal.Controller
             }
         }
 
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDTO dto)
         {
@@ -45,12 +45,17 @@ namespace BackProjetoFinal.Controller
             {
                 var token = await _authService.Login(dto);
 
-                //le dentro do token pra devolver ao frontend
                 var handler = new JwtSecurityTokenHandler();
                 var jwtToken = handler.ReadJwtToken(token);
                 var perfil = jwtToken.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == ClaimTypes.Role)?.Value ?? "Cliente";
+                var nomeOficial = jwtToken.Claims.FirstOrDefault(c => c.Type == "unique_name" || c.Type == ClaimTypes.Name)?.Value ?? dto.NomeUsuario;
 
-                return Ok(new { token, usuario = dto.NomeUsuario, perfil });
+                return Ok(new
+                {
+                    token,
+                    usuario = nomeOficial,
+                    perfil
+                });
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -60,9 +65,9 @@ namespace BackProjetoFinal.Controller
 
         [Authorize(Roles = "Admin")]
         [HttpGet("clientes")]
-        public async Task<IActionResult> ListarClientes([FromServices] AppDbContext context)
+        public async Task<IActionResult> GetClientes()
         {
-            var clientes = await context.Usuarios
+            var clientes = await _context.Usuarios
                 .Where(u => u.Perfil == "Cliente")
                 .Select(u => new { u.Id, u.NomeUsuario })
                 .ToListAsync();
@@ -70,7 +75,6 @@ namespace BackProjetoFinal.Controller
             return Ok(clientes);
         }
 
-        // DELETE: api/Auth/clientes/{id} (Admin exclui um cliente e seus vínculos)
         [Authorize(Roles = "Admin")]
         [HttpDelete("clientes/{id}")]
         public async Task<IActionResult> ExcluirCliente(int id)
@@ -83,11 +87,9 @@ namespace BackProjetoFinal.Controller
                 return NotFound(new { erro = "Cliente não encontrado." });
             }
 
-            // 1. Remove observações personalizadas do cliente
             var observacoes = _context.ClienteIngredientes.Where(ci => ci.UsuarioId == id);
             _context.ClienteIngredientes.RemoveRange(observacoes);
 
-            // 2. Carrega os pratos do cliente com seus ingredientes vinculados e limpa a relação
             var pratos = await _context.Pratos
                 .Include(p => p.Ingredientes)
                 .Where(p => p.UsuarioId == id)
@@ -100,7 +102,6 @@ namespace BackProjetoFinal.Controller
 
             _context.Pratos.RemoveRange(pratos);
 
-            // 3. Remove o usuário cliente
             _context.Usuarios.Remove(cliente);
             await _context.SaveChangesAsync();
 

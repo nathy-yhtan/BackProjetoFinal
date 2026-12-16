@@ -45,9 +45,11 @@ namespace BackProjetoFinal.Service
 
         public async Task<string> Login(LoginDTO dto)
         {
-            var usuario = await _repository.BuscarPorNome(dto.NomeUsuario);
 
-            if (usuario == null)
+            var nomeDigitado = dto.NomeUsuario?.Trim();
+            var usuario = await _repository.BuscarPorNome(nomeDigitado!);
+
+            if (usuario == null || !string.Equals(usuario.NomeUsuario, nomeDigitado, StringComparison.Ordinal))
             {
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
             }
