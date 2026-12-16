@@ -600,6 +600,15 @@ async function salvarPratoMontado() {
         return alert("Dê um nome para o prato (ex: Segunda-feira - Opção 1).");
     }
 
+    const ingredientesIncompativeis = pratoEmMontagem.filter(i => i.refeicaoId !== refeicaoId);
+    if (ingredientesIncompativeis.length > 0) {
+        const refNome = todasRefeicoes.find(r => r.id === refeicaoId)?.nome || "selecionada";
+        const nomesErrados = ingredientesIncompativeis.map(i => i.nome).join(", ");
+        return alert(
+            `Os seguintes ingredientes não pertencem à refeição "${refNome}": ${nomesErrados}.\n\nRemova-os ou selecione a refeição correspondente.`
+        );
+    }
+
     const payload = {
         nome: nome,
         usuarioId: usuarioId,

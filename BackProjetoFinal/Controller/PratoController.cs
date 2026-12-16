@@ -75,6 +75,11 @@ namespace BackProjetoFinal.Controller
                 .Where(i => dto.IngredientesIds.Contains(i.Id))
                 .ToListAsync();
 
+            if (ingredientes.Any(i => i.RefeicaoId != dto.RefeicaoId))
+            {
+                return BadRequest(new { erro = "Todos os ingredientes devem pertencer à mesma refeição selecionada para o prato." });
+            }
+
             var prato = new Prato
             {
                 Nome = dto.Nome.Trim(),
