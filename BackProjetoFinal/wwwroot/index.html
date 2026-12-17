@@ -23,6 +23,9 @@
         body {
             background-color: var(--bg-pagina);
             color: var(--cor-escura);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .hero-header {
@@ -122,6 +125,23 @@
             text-align: left;
             line-height: 1.3;
         }
+
+        .footer-nutri {
+            background: linear-gradient(135deg, #2E6F40 0%, #1B4326 100%);
+            color: #FFFFFF;
+            border-top: 4px solid var(--cor-secundaria);
+            margin-top: auto;
+        }
+
+            .footer-nutri a {
+                color: rgba(255, 255, 255, 0.85);
+                text-decoration: none;
+                transition: color 0.15s;
+            }
+
+                .footer-nutri a:hover {
+                    color: #FFFFFF;
+                }
     </style>
 </head>
 <body>
@@ -450,6 +470,28 @@
             </div>
         </div>
     </div>
+
+    <!-- RODAPÉ -->
+    <footer class="footer-nutri py-4 mt-5">
+        <div class="container">
+            <div class="row align-items-center gy-3">
+                <div class="col-md-6 text-center text-md-start">
+                    <h6 class="fw-bold mb-1">
+                        <i class="bi bi-heart-pulse-fill me-2"></i>Nutrição & Bem-Estar
+                    </h6>
+                    <small class="opacity-75">Acompanhamento nutricional personalizado com Ana Reis</small>
+                </div>
+
+                <div class="col-md-6 text-center text-md-end">
+                    <div class="d-flex justify-content-center justify-content-md-end gap-3 mb-1">
+                        <a target="_blank" href="https://www.instagram.com/nutri.anareis?avpt=MXJwcGlkamE5MGY3dQ%3D%3D" title="Instagram" class="fs-5"><i class="bi bi-instagram"></i></a>
+                        <a target="_blank" href="https://wa.me/557184785252" title="WhatsApp" class="fs-5"><i class="bi bi-whatsapp"></i></a>
+                    </div>
+                    <small class="opacity-75">&copy; 2026 Nutrição & Bem-Estar. Todos os direitos reservados.</small>
+                </div>
+            </div>
+        </div>
+    </footer>
 
     <!-- BOOTSTRAP & APP.JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
