@@ -6,34 +6,33 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
-using System.Xml.Linq;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers()
-.AddJsonOptions(options =>
- {
-     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
- });
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
 
+//❗CORS (permite que o frontend acesse a API)❗
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirFrontend", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
-//❗SWAGGER❗
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-//❗ENTITY❗
-
+//❗ENTITY (Supabase / PostgreSQL)❗
 var connectionString = builder.Configuration.GetConnectionString("ConexaoPadrao");
-
 builder.Services.AddDbContext<AppDbContext>(options =>
-options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options.UseNpgsql(connectionString));
 
 //❗INJEÇÕES (uma p/ cada repository) DE DEPENDÊNCIA❗
-
 builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IIngredientesRepository, IngredientesRepository>();
 builder.Services.AddScoped<IPratoRepository, PratoRepository>();
@@ -41,7 +40,6 @@ builder.Services.AddScoped<IRefeicaoRepository, RefeicaoRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 
 //❗SERVICES❗
-
 builder.Services.AddScoped<IGrupoService, GrupoService>();
 builder.Services.AddScoped<IIngredientesService, IngredientesService>();
 builder.Services.AddScoped<IPratoService, PratoService>();
@@ -49,28 +47,26 @@ builder.Services.AddScoped<IRefeicaoService, RefeicaoService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 //❗JWT❗
-
-var key = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]);
+var key = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]!);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuerSigningKey = true, //verifica se o token foi assinado corretamente
-            IssuerSigningKey = new SymmetricSecurityKey(key), //usa a chave secreta para validar o token
-            ValidateIssuer = true, //valida qm cirou o token
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(key),
+            ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidateAudience = true, //valida para qm o token foi criado
+            ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"]
         };
     });
 
-//❗CONFIGURAÇÃO DO BOTÃO NO SWAGGER❗
-
+//❗SWAGGER + BOTÃO AUTHORIZE❗
+builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    //criar o botao uthorize no swagger
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -88,31 +84,27 @@ builder.Services.AddSwaggerGen(c =>
             {
                 Reference = new OpenApiReference
                 {
-                Type = ReferenceType.SecurityScheme,
-                Id="Bearer"
-                } //define a chave do dicionario
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
             },
-            new String[]{}
+            new string[] { }
         }
     });
 });
 
-
-//❗TEM Q IMPORTAR ANTES DESSA VAR❗
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
+//❗SWAGGER LIBERADO NO AR❗
+app.UseSwagger();
+app.UseSwaggerUI();
 
-    //❗ADICIONANDO ❗
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Comentado porque o Render já gerencia HTTPS
+// app.UseHttpsRedirection();
 
-app.UseHttpsRedirection();
+app.UseCors("PermitirFrontend");
 
-//❗FRONT-END❗
+//❗FRONT-END (wwwroot)❗
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -120,8 +112,10 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseAuthorization();
-
 app.MapControllers();
+
+//❗PORTA DINÂMICA DO RENDER❗
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+app.Urls.Add($"http://0.0.0.0:{port}");
 
 app.Run();
